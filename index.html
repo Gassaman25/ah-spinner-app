@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>After Hours — Couples Spinner</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <style>
+    :root {
+      --bg: #0c0a12;
+      --surface: #161221;
+      --surface-2: #201a30;
+      --border: #2e2645;
+      --text: #f5f2fa;
+      --muted: #a196b8;
+      --her: #ec4899;
+      --her-bg: rgba(236, 72, 153, 0.16);
+      --him: #38bdf8;
+      --him-bg: rgba(56, 189, 248, 0.16);
+      --mutual: #a855f7;
+      --mutual-bg: rgba(168, 85, 247, 0.16);
+      --pos: #f59e0b;
+      --pos-bg: rgba(245, 158, 11, 0.16);
+      --accent: #e11d48;
+      --accent-hover: #be123c;
+      --ok: #10b981;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top, #1b132b 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px 14px 36px;
+    }
+    .app { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 12px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 2px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand h1 { font-size: 1.2rem; margin: 0; letter-spacing: 0.3px; font-weight: 700; }
+    .pill-btn {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 999px; padding: 7px 12px; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .pill-btn.active { border-color: var(--accent); background: rgba(225, 29, 72, 0.18); color: #fda4af; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 16px; box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    }
+    .loc-bar { display: flex; flex-direction: column; gap: 8px; }
+    .loc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .loc-display { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.95rem; }
+    .loc-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .loc-pill {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 999px; padding: 5px 11px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    .loc-pill.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .filters::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      white-space: nowrap; background: var(--surface); border: 1px solid var(--border);
+      color: var(--muted); border-radius: 999px; padding: 6px 12px; font-size: 0.78rem;
+      font-weight: 600; cursor: pointer;
+    }
+    .filter-chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .move-card {
+      min-height: 215px; display: flex; flex-direction: column; justify-content: space-between;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      position: relative;
+    }
+    .move-card.animating { opacity: 0.25; transform: scale(0.97); }
+    .card-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .badge {
+      font-size: 0.72rem; font-weight: 800; letter-spacing: 0.7px; text-transform: uppercase;
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .badge-her { background: var(--her-bg); color: var(--her); border: 1px solid rgba(236,72,153,0.35); }
+    .badge-him { background: var(--him-bg); color: var(--him); border: 1px solid rgba(56,189,248,0.35); }
+    .badge-mutual { background: var(--mutual-bg); color: var(--mutual); border: 1px solid rgba(168,85,247,0.35); }
+    .badge-pos { background: var(--pos-bg); color: var(--pos); border: 1px solid rgba(245,158,11,0.35); }
+    .move-title { font-size: 1.5rem; font-weight: 800; margin: 14px 0 8px; line-height: 1.2; }
+    .move-desc { font-size: 0.94rem; color: var(--muted); line-height: 1.5; margin: 0; }
+    .spin-btn {
+      width: 100%; background: linear-gradient(135deg, #e11d48, #be123c);
+      color: #fff; border: none; border-radius: 14px; padding: 15px;
+      font-size: 1.05rem; font-weight: 800; letter-spacing: 0.4px; cursor: pointer;
+      box-shadow: 0 8px 20px rgba(225, 29, 72, 0.35);
+    }
+    .spin-btn:active { transform: scale(0.99); }
+    .timer-box { display: flex; flex-direction: column; gap: 12px; }
+    .timer-top { display: flex; align-items: center; justify-content: space-between; }
+    .preset-row { display: flex; gap: 6px; }
+    .preset-btn {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 8px; padding: 5px 9px; font-size: 0.74rem; font-weight: 600; cursor: pointer;
+    }
+    .preset-btn.active { border-color: var(--her); color: var(--text); background: rgba(236,72,153,0.14); }
+    .timer-main { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .time-readout { font-size: 2.35rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+    .timer-controls { display: flex; align-items: center; gap: 8px; }
+    .ctrl-btn {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 9px 12px; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+    }
+    .ctrl-btn.primary { background: var(--ok); border-color: var(--ok); color: #052e16; }
+    .ctrl-btn.running { background: var(--pos); border-color: var(--pos); color: #271500; }
+    .sound-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-top: 8px; border-top: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .sound-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+    .alarm-banner {
+      display: none; background: rgba(225, 29, 72, 0.2); border: 1px solid var(--accent);
+      border-radius: 12px; padding: 10px 12px; align-items: center; justify-content: space-between;
+      font-weight: 700; font-size: 0.9rem;
+    }
+    .alarm-banner.show { display: flex; }
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(5, 4, 10, 0.82);
+      display: none; align-items: flex-end; justify-content: center; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border-top: 1px solid var(--border);
+      border-radius: 22px 22px 0 0; width: 100%; max-width: 500px;
+      max-height: 85vh; overflow-y: auto; padding: 18px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .form-row { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    input, select {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 10px 12px; font-size: 0.9rem; width: 100%;
+    }
+    .deck-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+        <h1>After Hours</h1>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button id="balanceToggle" class="pill-btn active" title="Alternate turns between Him & Her">Turn-Balance: On</button>
+        <button id="openDeckBtn" class="pill-btn">Deck & Rooms</button>
+      </div>
+    </header>
+
+    <div class="card loc-bar">
+      <div class="loc-top">
+        <div class="loc-display">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span id="currentLocationText">Bed</span>
+        </div>
+        <button id="lockLocBtn" class="pill-btn">Lock Spot: Off</button>
+      </div>
+      <div id="locPills" class="loc-pills" style="display:none;"></div>
+    </div>
+
+    <div class="filters" id="categoryFilters"></div>
+
+    <div id="moveCard" class="card move-card">
+      <div>
+        <div class="card-meta">
+          <span id="moveBadge" class="badge badge-her">FOR HER</span>
+          <span id="deckCounter" style="font-size:0.75rem; color:var(--muted);">Ready to spin</span>
+        </div>
+        <h2 id="moveTitle" class="move-title">Tap Spin to Begin</h2>
+        <p id="moveDesc" class="move-desc">Spin for a randomized move, location, and countdown timer tailored for the two of you.</p>
+      </div>
+    </div>
+
+    <button id="spinBtn" class="spin-btn">Spin Next Move</button>
+
+    <div id="alarmBanner" class="alarm-banner">
+      <span>Time's Up! Switch or spin next.</span>
+      <button id="dismissAlarmBtn" class="ctrl-btn">Dismiss</button>
+    </div>
+
+    <div class="card timer-box">
+      <div class="timer-top">
+        <span style="font-size:0.78rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.6px;">Timer</span>
+        <div class="preset-row" id="presetRow">
+          <button class="preset-btn active" data-preset="random">Random (1.5–5m)</button>
+          <button class="preset-btn" data-preset="quick">Tease (1–2m)</button>
+          <button class="preset-btn" data-preset="long">Extended (3–6m)</button>
+        </div>
+      </div>
+
+      <div class="timer-main">
+        <div id="timeDisplay" class="time-readout">03:00</div>
+        <div class="timer-controls">
+          <button id="minus30Btn" class="ctrl-btn">-30s</button>
+          <button id="plus30Btn" class="ctrl-btn">+30s</button>
+          <button id="startPauseBtn" class="ctrl-btn primary">Start</button>
+          <button id="resetTimerBtn" class="ctrl-btn" title="Reset">↺</button>
+        </div>
+      </div>
+
+      <div class="sound-row">
+        <div class="sound-pills" id="soundPills">
+          <button class="preset-btn active" data-sound="chime">Soft Chime</button>
+          <button class="preset-btn" data-sound="bell">Bell Gong</button>
+          <button class="preset-btn" data-sound="beep">Double Beep</button>
+          <button class="preset-btn" data-sound="mute">Mute</button>
+        </div>
+        <button id="testSoundBtn" class="preset-btn">Test Sound</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deck & Rooms Manager Modal -->
+  <div id="deckModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 style="margin:0;">Manage Deck & Rooms</h3>
+        <button id="closeDeckBtn" class="pill-btn">Done</button>
+      </div>
+      <div class="form-row">
+        <strong style="font-size:0.85rem;">Add Custom Move</strong>
+        <input id="newMoveTitle" placeholder="Move title (e.g., Ice Cube Tease)" />
+        <select id="newMoveCat">
+          <option value="FOR HER">For Her</option>
+          <option value="FOR HIM">For Him</option>
+          <option value="MUTUAL">Mutual</option>
+          <option value="POSITIONS">Positions</option>
+        </select>
+        <input id="newMoveDesc" placeholder="Short description or instructions" />
+        <button id="addMoveBtn" class="ctrl-btn primary">Add Move to Deck</button>
+      </div>
+      <div class="form-row">
+        <strong style="font-size:0.85rem;">Add Custom Room / Spot</strong>
+        <div style="display:flex; gap:6px;">
+          <input id="newLocInput" placeholder="e.g., Shower, Kitchen Counter" />
+          <button id="addLocBtn" class="ctrl-btn">Add</button>
+        </div>
+      </div>
+      <div id="deckList"></div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_MOVES = [
+      // For Her
+      { id: 'fh1', cat: 'FOR HER', title: 'Face Sitting', desc: 'Her straddling your face (facing forward or reverse) so she controls pressure, angle, and rhythm while you focus on oral.', enabled: true },
+      { id: 'fh2', cat: 'FOR HER', title: 'Clit & Inner Thigh Tease', desc: 'Slow kissing, licking, and gentle suction along her inner thighs and hood without direct contact at first.', enabled: true },
+      { id: 'fh3', cat: 'FOR HER', title: 'Oral + Fingers', desc: 'Focused oral rhythm while adding one or two fingers inside with a slow, steady "come-here" motion.', enabled: true },
+      { id: 'fh4', cat: 'FOR HER', title: 'Rim Job (Her)', desc: 'With her on all fours or lying back with legs pulled up, slow warm tongue focus around her rim and perineum.', enabled: true },
+      { id: 'fh5', cat: 'FOR HER', title: 'Nipple & Body Worship', desc: 'Dedicated mouth and hand attention across her breasts, stomach, and hips while keeping her hands pinned overhead.', enabled: true },
+      { id: 'fh6', cat: 'FOR HER', title: 'G-Spot / A-Spot Focus', desc: 'Using fingers or a favorite toy while kissing her neck and holding her close.', enabled: true },
+      // For Him
+      { id: 'hm1', cat: 'FOR HIM', title: 'Only Balls', desc: 'Her mouth and hands strictly on your testicles—licking, sucking, and rolling them with zero shaft contact until the timer ends.', enabled: true },
+      { id: 'hm2', cat: 'FOR HIM', title: 'Oral with Hands', desc: 'Combining slow, wet oral with a firm, twisted two-hand grip working the base and shaft.', enabled: true },
+      { id: 'hm3', cat: 'FOR HIM', title: 'Rim Job (Him)', desc: 'Focus on your rim and taint (on all fours or lying back with knees pulled up), paired with a slow handjob.', enabled: true },
+      { id: 'hm4', cat: 'FOR HIM', title: 'Tip & Frenulum Tease', desc: 'Swirling her tongue strictly around the head and underside ridge without taking the full shaft.', enabled: true },
+      { id: 'hm5', cat: 'FOR HIM', title: 'Boob Penis Sliding', desc: 'Using plenty of lube or oil, sliding between her breasts while she presses them together with lip action at the top.', enabled: true },
+      // Mutual
+      { id: 'mu1', cat: 'MUTUAL', title: 'Side-Lying 69', desc: 'Lying on your sides facing opposite directions—relaxed, comfortable simultaneous oral without neck strain.', enabled: true },
+      { id: 'mu2', cat: 'MUTUAL', title: 'Mutual Masturbation (Guided)', desc: 'Lying side-by-side touching yourselves or guiding each other’s hands to show exact speed and pressure.', enabled: true },
+      { id: 'mu3', cat: 'MUTUAL', title: 'Sensual Oil Massage', desc: 'Warm oil massage across backs, glutes, and inner thighs before teasing erogenous zones.', enabled: true },
+      { id: 'mu4', cat: 'MUTUAL', title: 'Grinding / Dry Friction', desc: 'Skin-to-skin grinding (her on top or spooning) to build heat and friction before penetration.', enabled: true },
+      // Positions
+      { id: 'po1', cat: 'POSITIONS', title: 'Missionary', desc: 'Classic face-to-face intimacy, keeping things close with plenty of eye contact and kissing.', enabled: true },
+      { id: 'po2', cat: 'POSITIONS', title: 'Doggy Style', desc: 'Classic entry from behind, giving deep penetration and easy hand access to her hips, back, or clit.', enabled: true },
+      { id: 'po3', cat: 'POSITIONS', title: 'Lotus', desc: 'Sitting face-to-face with her legs wrapped around your waist for deep, slow rocking and close eye contact.', enabled: true },
+      { id: 'po4', cat: 'POSITIONS', title: 'Prone Bone', desc: 'Her lying flat on her stomach with a pillow under her hips, giving deep entry from behind.', enabled: true },
+      { id: 'po5', cat: 'POSITIONS', title: 'Edge of the Bed', desc: 'Her lying on her back at the edge of the mattress while you stand, giving great angle control and clitoral reach.', enabled: true },
+      { id: 'po6', cat: 'POSITIONS', title: 'Cowgirl / Reverse Cowgirl', desc: 'Her on top setting the pace, leaning forward for closeness or upright for depth.', enabled: true },
+      { id: 'po7', cat: 'POSITIONS', title: 'Spooning', desc: 'Lazy, intimate entry from behind on your sides, leaving your top hand free for her chest or clit.', enabled: true },
+      { id: 'po8', cat: 'POSITIONS', title: 'Legs on Shoulders', desc: 'Face-to-face missionary with her ankles resting on your shoulders for deeper penetration.', enabled: true }
+    ];
+
+    const DEFAULT_LOCATIONS = ['Bed', 'On the Couch', 'In a Different Room', 'In the Car'];
+    const CATEGORIES = ['ALL', 'FOR HER', 'FOR HIM', 'MUTUAL', 'POSITIONS'];
+
+    let state = {
+      moves: JSON.parse(localStorage.getItem('ah_moves') || 'null') || DEFAULT_MOVES,
+      locations: JSON.parse(localStorage.getItem('ah_locs') || 'null') || DEFAULT_LOCATIONS,
+      activeCat: 'ALL',
+      turnBalance: true,
+      lastRole: null,
+      lastMoveId: null,
+      locationLocked: false,
+      currentLocation: 'Bed',
+      preset: 'random',
+      soundType: 'chime',
+      durationSec: 180,
+      remainingSec: 180,
+      timerRunning: false,
+      timerEndTimestamp: null,
+      spinning: false
+    };
+
+    let audioCtx = null;
+    let timerInterval = null;
+
+    function unlockAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playAlarmSound(type = state.soundType, repeat = false) {
+      if (type === 'mute') return;
+      unlockAudio();
+      if (!audioCtx) return;
+
+      const triggerOnce = (delayOffset) => {
+        const now = audioCtx.currentTime + delayOffset;
+        if (type === 'chime') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.14);
+            gain.gain.setValueAtTime(0.001, now + i * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.22, now + i * 0.14 + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.14 + 1.1);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.14); osc.stop(now + i * 0.14 + 1.15);
+          });
+        } else if (type === 'bell') {
+          [330, 660, 990].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.25 / (i + 1), now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.6);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 1.65);
+          });
+        } else if (type === 'beep') {
+          [0, 0.22].forEach((offset) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, now + offset);
+            gain.gain.setValueAtTime(0.22, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.15);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now + offset); osc.stop(now + offset + 0.16);
+          });
+        }
+      };
+
+      triggerOnce(0);
+      if (repeat) triggerOnce(1.25);
+    }
+
+    function saveData() {
+      localStorage.setItem('ah_moves', JSON.stringify(state.moves));
+      localStorage.setItem('ah_locs', JSON.stringify(state.locations));
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.ceil(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function generateDuration() {
+      if (state.preset === 'quick') return (Math.floor(Math.random() * 3) + 2) * 30; // 60–120s
+      if (state.preset === 'long') return (Math.floor(Math.random() * 7) + 6) * 30;  // 180–360s
+      return (Math.floor(Math.random() * 8) + 3) * 30; // 90–300s
+    }
+
+    function updateTimerUI() {
+      document.getElementById('timeDisplay').textContent = formatTime(state.remainingSec);
+      const btn = document.getElementById('startPauseBtn');
+      if (state.timerRunning) {
+        btn.textContent = 'Pause';
+        btn.className = 'ctrl-btn running';
+      } else {
+        btn.textContent = 'Start';
+        btn.className = 'ctrl-btn primary';
+      }
+    }
+
+    function stopTimer() {
+      state.timerRunning = false;
+      state.timerEndTimestamp = null;
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = null;
+      updateTimerUI();
+    }
+
+    function tickTimer() {
+      if (!state.timerRunning || !state.timerEndTimestamp) return;
+      const diff = (state.timerEndTimestamp - Date.now()) / 1000;
+      if (diff <= 0) {
+        state.remainingSec = 0;
+        stopTimer();
+        document.getElementById('alarmBanner').classList.add('show');
+        playAlarmSound(state.soundType, true);
+      } else {
+        state.remainingSec = diff;
+        updateTimerUI();
+      }
+    }
+
+    function startTimer() {
+      unlockAudio();
+      document.getElementById('alarmBanner').classList.remove('show');
+      if (state.remainingSec <= 0) state.remainingSec = state.durationSec;
+      state.timerRunning = true;
+      state.timerEndTimestamp = Date.now() + state.remainingSec * 1000;
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(tickTimer, 250);
+      updateTimerUI();
+    }
+
+    function renderFilters() {
+      const el = document.getElementById('categoryFilters');
+      el.innerHTML = CATEGORIES.map(cat => `
+        <button class="filter-chip ${state.activeCat === cat ? 'active' : ''}" data-cat="${cat}">
+          ${cat === 'ALL' ? 'All Moves' : cat}
+        </button>
+      `).join('');
+      el.querySelectorAll('button').forEach(b => {
+        b.onclick = () => { state.activeCat = b.dataset.cat; renderFilters(); };
+      });
+    }
+
+    function renderLocations() {
+      document.getElementById('currentLocationText').textContent = state.currentLocation;
+      const lockBtn = document.getElementById('lockLocBtn');
+      lockBtn.textContent = state.locationLocked ? 'Lock Spot: On' : 'Lock Spot: Off';
+      lockBtn.classList.toggle('active', state.locationLocked);
+
+      const pills = document.getElementById('locPills');
+      pills.style.display = state.locationLocked ? 'flex' : 'none';
+      pills.innerHTML = state.locations.map(loc => `
+        <button class="loc-pill ${state.currentLocation === loc ? 'selected' : ''}" data-loc="${loc}">${loc}</button>
+      `).join('');
+      pills.querySelectorAll('button').forEach(b => {
+        b.onclick = () => { state.currentLocation = b.dataset.loc; renderLocations(); };
+      });
+    }
+
+    function badgeClass(cat) {
+      if (cat === 'FOR HER') return 'badge-her';
+      if (cat === 'FOR HIM') return 'badge-him';
+      if (cat === 'MUTUAL') return 'badge-mutual';
+      return 'badge-pos';
+    }
+
+    function spinMove() {
+      if (state.spinning) return;
+      unlockAudio();
+      document.getElementById('alarmBanner').classList.remove('show');
+      stopTimer();
+
+      let pool = state.moves.filter(m => m.enabled && (state.activeCat === 'ALL' || m.cat === state.activeCat));
+      if (!pool.length) pool = state.moves.filter(m => m.enabled);
+      if (!pool.length) return;
+
+      // Turn-balance filter when ALL is selected
+      if (state.turnBalance && state.activeCat === 'ALL' && (state.lastRole === 'FOR HER' || state.lastRole === 'FOR HIM')) {
+        const opposite = state.lastRole === 'FOR HER' ? 'FOR HIM' : 'FOR HER';
+        const balanced = pool.filter(m => m.cat !== state.lastRole);
+        if (balanced.length) pool = balanced;
+      }
+
+      if (pool.length > 1 && state.lastMoveId) {
+        const noRepeat = pool.filter(m => m.id !== state.lastMoveId);
+        if (noRepeat.length) pool = noRepeat;
+      }
+
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      state.lastMoveId = chosen.id;
+      if (chosen.cat === 'FOR HER' || chosen.cat === 'FOR HIM') state.lastRole = chosen.cat;
+
+      if (!state.locationLocked && state.locations.length) {
+        state.currentLocation = state.locations[Math.floor(Math.random() * state.locations.length)];
+        renderLocations();
+      }
+
+      state.spinning = true;
+      const card = document.getElementById('moveCard');
+      card.classList.add('animating');
+
+      setTimeout(() => {
+        const badge = document.getElementById('moveBadge');
+        badge.className = `badge ${badgeClass(chosen.cat)}`;
+        badge.textContent = chosen.cat;
+        document.getElementById('moveTitle').textContent = chosen.title;
+        document.getElementById('moveDesc').textContent = chosen.desc;
+        document.getElementById('deckCounter').textContent = `${pool.length} active in filter`;
+
+        state.durationSec = generateDuration();
+        state.remainingSec = state.durationSec;
+        updateTimerUI();
+
+        card.classList.remove('animating');
+        state.spinning = false;
+      }, 220);
+    }
+
+    function renderDeckModal() {
+      const list = document.getElementById('deckList');
+      list.innerHTML = state.moves.map(m => `
+        <div class="deck-item">
+          <div>
+            <div style="font-weight:700;">${m.title} <span style="font-size:0.72rem; color:var(--muted);">(${m.cat})</span></div>
+            <div style="font-size:0.78rem; color:var(--muted);">${m.desc}</div>
+          </div>
+          <input type="checkbox" style="width:20px; height:20px;" ${m.enabled ? 'checked' : ''} data-id="${m.id}" />
+        </div>
+      `).join('');
+      list.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.onchange = () => {
+          const item = state.moves.find(x => x.id === cb.dataset.id);
+          if (item) { item.enabled = cb.checked; saveData(); }
+        };
+      });
+    }
+
+    // Bind events
+    document.getElementById('spinBtn').onclick = spinMove;
+    document.getElementById('lockLocBtn').onclick = () => {
+      state.locationLocked = !state.locationLocked;
+      renderLocations();
+    };
+    document.getElementById('balanceToggle').onclick = (e) => {
+      state.turnBalance = !state.turnBalance;
+      e.target.textContent = `Turn-Balance: ${state.turnBalance ? 'On' : 'Off'}`;
+      e.target.classList.toggle('active', state.turnBalance);
+    };
+    document.getElementById('startPauseBtn').onclick = () => {
+      if (state.timerRunning) stopTimer(); else startTimer();
+    };
+    document.getElementById('resetTimerBtn').onclick = () => {
+      stopTimer();
+      state.remainingSec = state.durationSec;
+      updateTimerUI();
+    };
+    document.getElementById('minus30Btn').onclick = () => {
+      state.remainingSec = Math.max(15, state.remainingSec - 30);
+      if (state.timerRunning) state.timerEndTimestamp = Date.now() + state.remainingSec * 1000;
+      updateTimerUI();
+    };
+    document.getElementById('plus30Btn').onclick = () => {
+      state.remainingSec += 30;
+      if (state.timerRunning) state.timerEndTimestamp = Date.now() + state.remainingSec * 1000;
+      updateTimerUI();
+    };
+    document.getElementById('dismissAlarmBtn').onclick = () => {
+      document.getElementById('alarmBanner').classList.remove('show');
+    };
+    document.getElementById('testSoundBtn').onclick = () => playAlarmSound(state.soundType, false);
+
+    document.querySelectorAll('#presetRow button').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#presetRow button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.preset = btn.dataset.preset;
+        stopTimer();
+        state.durationSec = generateDuration();
+        state.remainingSec = state.durationSec;
+        updateTimerUI();
+      };
+    });
+
+    document.querySelectorAll('#soundPills button').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#soundPills button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.soundType = btn.dataset.sound;
+        playAlarmSound(state.soundType, false);
+      };
+    });
+
+    document.getElementById('openDeckBtn').onclick = () => {
+      renderDeckModal();
+      document.getElementById('deckModal').classList.add('open');
+    };
+    document.getElementById('closeDeckBtn').onclick = () => {
+      document.getElementById('deckModal').classList.remove('open');
+    };
+    document.getElementById('addMoveBtn').onclick = () => {
+      const title = document.getElementById('newMoveTitle').value.trim();
+      const cat = document.getElementById('newMoveCat').value;
+      const desc = document.getElementById('newMoveDesc').value.trim() || 'Custom move.';
+      if (!title) return;
+      state.moves.unshift({ id: 'c_' + Date.now(), cat, title, desc, enabled: true });
+      saveData();
+      document.getElementById('newMoveTitle').value = '';
+      document.getElementById('newMoveDesc').value = '';
+      renderDeckModal();
+    };
+    document.getElementById('addLocBtn').onclick = () => {
+      const loc = document.getElementById('newLocInput').value.trim();
+      if (!loc || state.locations.includes(loc)) return;
+      state.locations.push(loc);
+      saveData();
+      document.getElementById('newLocInput').value = '';
+      renderLocations();
+    };
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && state.timerRunning) tickTimer();
+    });
+
+    renderFilters();
+    renderLocations();
+    updateTimerUI();
+  </script>
+</body>
+</html>
