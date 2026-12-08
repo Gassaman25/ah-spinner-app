@@ -185,6 +185,22 @@
     .mod-add-row { display: flex; gap: 6px; }
     .mod-add-row select { width: auto; min-width: 96px; padding: 8px; font-size: 0.8rem; }
     .mod-add-row input { padding: 8px 10px; font-size: 0.82rem; }
+    .action-row { display: flex; gap: 8px; }
+    .action-row .spin-btn { flex: 1; }
+    .finale-btn {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #1c1002; border: none; border-radius: 14px; padding: 15px 16px;
+      font-size: 0.96rem; font-weight: 800; letter-spacing: 0.3px; cursor: pointer;
+      white-space: nowrap; box-shadow: 0 8px 20px rgba(245, 158, 11, 0.28);
+    }
+    .finale-btn:active { transform: scale(0.98); }
+    .badge-finale {
+      background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.5);
+    }
+    .move-card.finale {
+      border-color: rgba(245, 158, 11, 0.55);
+      box-shadow: 0 12px 30px rgba(245, 158, 11, 0.16);
+    }
   </style>
 </head>
 <body>
@@ -231,7 +247,10 @@
       </div>
     </div>
 
-    <button id="spinBtn" class="spin-btn">Spin Next Move</button>
+    <div class="action-row">
+      <button id="spinBtn" class="spin-btn">Spin Next Move</button>
+      <button id="finaleBtn" class="finale-btn" type="button">✨ Finale</button>
+    </div>
 
     <div id="alarmBanner" class="alarm-banner">
       <span>Time's Up! Switch or spin next.</span>
@@ -384,6 +403,12 @@
         'Feather / Ice Tease — alternate soft touch and firm grip'
       ]
     };
+    const FINALE_MOVES = [
+      { id: 'fin1', title: 'Finish In Her', desc: 'Take your time and finish inside her in your current position or favorite spot.' },
+      { id: 'fin2', title: 'Finish On Her', desc: 'Pull out right at the edge and finish on her body—chest, stomach, or wherever she chooses.' },
+      { id: 'fin3', title: 'Finish Via Oral', desc: 'Keep the focus on oral and finish through dedicated mouth and hand attention.' },
+      { id: 'fin4', title: 'Finish Solo', desc: 'Finish yourself while your partner watches, kisses, touches, and talks you through it.' }
+    ];
     const savedMods = JSON.parse(localStorage.getItem('ah_mods') || 'null');
 
     let state = {
@@ -396,6 +421,8 @@
       modEnabled: JSON.parse(localStorage.getItem('ah_mod_enabled') || 'null') || { lingerie: false, bdsm: false },
       currentModifier: null,
       modOpen: false,
+      isFinale: false,
+      lastFinaleId: null,
       activeCat: 'ALL',
       turnBalance: true,
       lastRole: null,
@@ -489,7 +516,14 @@
     }
 
     function updateTimerUI() {
-      document.getElementById('timeDisplay').textContent = formatTime(state.remainingSec);
+      const disp = document.getElementById('timeDisplay');
+      if (state.isFinale && !state.timerRunning) {
+        disp.textContent = 'No Limit';
+        disp.style.fontSize = '1.65rem';
+      } else {
+        disp.textContent = formatTime(state.remainingSec);
+        disp.style.fontSize = '';
+      }
       const btn = document.getElementById('startPauseBtn');
       if (state.timerRunning) {
         btn.textContent = 'Pause';
@@ -604,6 +638,8 @@
       card.classList.add('animating');
 
       setTimeout(() => {
+        state.isFinale = false;
+        card.classList.remove('finale');
         const badge = document.getElementById('moveBadge');
         badge.className = `badge ${badgeClass(chosen.cat)}`;
         badge.textContent = chosen.cat;
@@ -613,6 +649,47 @@
 
         state.durationSec = generateDuration();
         state.remainingSec = state.durationSec;
+        state.currentModifier = pickRandomModifier();
+        renderModifiers();
+        updateTimerUI();
+
+        card.classList.remove('animating');
+        state.spinning = false;
+      }, 220);
+    }
+
+    function spinFinale() {
+      if (state.spinning) return;
+      unlockAudio();
+      document.getElementById('alarmBanner').classList.remove('show');
+      stopTimer();
+
+      let pool = FINALE_MOVES;
+      if (pool.length > 1 && state.lastFinaleId) {
+        pool = pool.filter(f => f.id !== state.lastFinaleId);
+      }
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      state.lastFinaleId = chosen.id;
+
+      if (!state.locationLocked && state.locations.length) {
+        state.currentLocation = state.locations[Math.floor(Math.random() * state.locations.length)];
+        renderLocations();
+      }
+
+      state.spinning = true;
+      const card = document.getElementById('moveCard');
+      card.classList.add('animating');
+
+      setTimeout(() => {
+        state.isFinale = true;
+        card.classList.add('finale');
+        const badge = document.getElementById('moveBadge');
+        badge.className = 'badge badge-finale';
+        badge.textContent = '✨ FINALE';
+        document.getElementById('moveTitle').textContent = chosen.title;
+        document.getElementById('moveDesc').textContent = chosen.desc;
+        document.getElementById('deckCounter').textContent = 'Finale • No timer limit';
+
         state.currentModifier = pickRandomModifier();
         renderModifiers();
         updateTimerUI();
@@ -725,6 +802,7 @@
 
     // Bind events
     document.getElementById('spinBtn').onclick = spinMove;
+    document.getElementById('finaleBtn').onclick = spinFinale;
     document.getElementById('modHeader').onclick = () => {
       state.modOpen = !state.modOpen;
       renderModifiers();

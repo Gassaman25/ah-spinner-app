@@ -160,6 +160,20 @@
     }
     .mod-add-row input { flex: 1; min-width: 0; }
     .pill-btn.active { border-color: var(--her); background: rgba(236,72,153,0.16); color: #fbcfe8; }
+    .action-row { display: flex; gap: 8px; }
+    .action-row .spin-btn { flex: 1; }
+    .finale-btn {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #1c1002; border: none; border-radius: 14px; padding: 14px 16px;
+      font-size: 0.94rem; font-weight: 800; cursor: pointer; white-space: nowrap;
+      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.28);
+    }
+    .finale-btn:active { transform: scale(0.98); }
+    .badge.finale { background: rgba(245, 158, 11, 0.22); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.5); }
+    .move-card.finale {
+      border-color: rgba(245, 158, 11, 0.55);
+      box-shadow: 0 12px 28px rgba(245, 158, 11, 0.16);
+    }
   </style>
 </head>
 <body>
@@ -226,7 +240,10 @@
       </div>
     </div>
 
-    <button id="spinBtn" class="spin-btn">Spin Next Round</button>
+    <div class="action-row">
+      <button id="spinBtn" class="spin-btn">Spin Next Round</button>
+      <button id="finaleBtn" class="finale-btn" type="button">✨ Finale</button>
+    </div>
 
     <div class="card">
       <div class="timer-main">
@@ -378,6 +395,12 @@
         'Feather / Ice Tease — alternate soft touch and firm grip'
       ]
     };
+    const FINALE_MOVES = [
+      { id: 'fin1', title: 'Finish In Her', desc: 'Take your time and finish inside her in your current position or favorite spot.' },
+      { id: 'fin2', title: 'Finish On Her', desc: 'Pull out right at the edge and finish on her body—chest, stomach, or wherever she chooses.' },
+      { id: 'fin3', title: 'Finish Via Oral', desc: 'Keep the focus on oral and finish through dedicated mouth and hand attention.' },
+      { id: 'fin4', title: 'Finish Solo', desc: 'Finish yourself while your partner watches, kisses, touches, and talks you through it.' }
+    ];
     const savedMods = JSON.parse(localStorage.getItem('ah_mods') || 'null');
 
     let state = {
@@ -395,6 +418,8 @@
       modEnabled: JSON.parse(localStorage.getItem('ah_mod_enabled') || 'null') || { lingerie: false, bdsm: false },
       currentModifier: null,
       modOpen: false,
+      isFinale: false,
+      lastFinaleId: null,
       currentLocation: 'Bed',
       locationLocked: false,
       currentMove: null,
@@ -473,7 +498,14 @@
     }
 
     function updateTimerUI() {
-      document.getElementById('timeDisplay').textContent = formatTime(state.remainingSec);
+      const disp = document.getElementById('timeDisplay');
+      if (state.isFinale && !state.timerRunning) {
+        disp.textContent = 'No Limit';
+        disp.style.fontSize = '1.55rem';
+      } else {
+        disp.textContent = formatTime(state.remainingSec);
+        disp.style.fontSize = '';
+      }
       const btn = document.getElementById('startPauseBtn');
       btn.textContent = state.timerRunning ? 'Pause' : 'Start';
       btn.className = state.timerRunning ? 'ctrl-btn running' : 'ctrl-btn primary';
@@ -537,6 +569,8 @@
     function spinRound() {
       unlockAudio();
       stopTimer();
+      state.isFinale = false;
+      document.getElementById('moveCard').classList.remove('finale');
       const move = MOVES[Math.floor(Math.random() * MOVES.length)];
       state.currentMove = move;
 
@@ -569,6 +603,42 @@
       renderModifiers();
       updateTimerUI();
       updateScoreUI();
+    }
+
+    function spinFinale() {
+      unlockAudio();
+      stopTimer();
+      let pool = FINALE_MOVES;
+      if (pool.length > 1 && state.lastFinaleId) {
+        pool = pool.filter(f => f.id !== state.lastFinaleId);
+      }
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      state.lastFinaleId = chosen.id;
+      state.isFinale = true;
+      state.hasTwist = false;
+      state.twistText = '';
+
+      if (!state.locationLocked) {
+        state.currentLocation = LOCATIONS[Math.floor(Math.random() * LOCATIONS.length)];
+        renderLocations();
+      }
+
+      document.getElementById('moveCard').classList.add('finale');
+      const badge = document.getElementById('moveBadge');
+      badge.textContent = '✨ FINALE';
+      badge.className = 'badge finale';
+      document.getElementById('moveTitle').textContent = chosen.title;
+      document.getElementById('moveDesc').textContent = chosen.desc;
+      document.getElementById('challengeBox').style.display = 'none';
+
+      let leaderNote = 'Finale • No Limit';
+      if (state.herScore > state.himScore) leaderNote = 'Her Leads • Her Choice';
+      else if (state.himScore > state.herScore) leaderNote = 'Him Leads • His Choice';
+      document.getElementById('roundPtsBadge').textContent = leaderNote;
+
+      state.currentModifier = pickRandomModifier();
+      renderModifiers();
+      updateTimerUI();
     }
 
     function saveModifiers() {
@@ -678,6 +748,7 @@
     }
 
     document.getElementById('spinBtn').onclick = spinRound;
+    document.getElementById('finaleBtn').onclick = spinFinale;
     document.getElementById('modHeader').onclick = () => {
       state.modOpen = !state.modOpen;
       renderModifiers();
