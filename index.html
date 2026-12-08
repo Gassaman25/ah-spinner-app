@@ -402,7 +402,9 @@
       { id: 'po5', cat: 'POSITIONS', title: 'Edge of the Bed', desc: 'Her lying on her back at the edge of the mattress while you stand, giving great angle control and clitoral reach.', enabled: true },
       { id: 'po6', cat: 'POSITIONS', title: 'Cowgirl / Reverse Cowgirl', desc: 'Her on top setting the pace, leaning forward for closeness or upright for depth.', enabled: true },
       { id: 'po7', cat: 'POSITIONS', title: 'Spooning', desc: 'Lazy, intimate entry from behind on your sides, leaving your top hand free for her chest or clit.', enabled: true },
-      { id: 'po8', cat: 'POSITIONS', title: 'Legs on Shoulders', desc: 'Face-to-face missionary with her ankles resting on your shoulders for deeper penetration.', enabled: true }
+      { id: 'po8', cat: 'POSITIONS', title: 'Legs on Shoulders', desc: 'Face-to-face missionary with her ankles resting on your shoulders for deeper penetration.', enabled: true },
+      { id: 'po9', cat: 'POSITIONS', title: 'Scissors', desc: 'Lying on your sides facing each other with legs intertwined like scissors for slow, intimate grinding and deep eye contact.', enabled: true },
+      { id: 'po10', cat: 'POSITIONS', title: 'Reverse Missionary', desc: 'Her lying on her back while you lie on top facing her feet—heads at opposite ends—for a fresh angle and easy hand reach.', enabled: true }
     ];
 
     const DEFAULT_LOCATIONS = ['Bed', 'On the Couch', 'Kitchen', 'Bathroom', 'Study', 'Patio', 'In the Car'];
@@ -446,12 +448,18 @@
       po5: `<svg viewBox="0 0 240 116" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="72" width="118" height="32" rx="6" fill="#a196b8" fill-opacity="0.14" stroke="#a196b8" stroke-opacity="0.35" stroke-width="2.5"/><line x1="20" y1="104" x2="220" y2="104" stroke="#a196b8" stroke-opacity="0.35" stroke-width="3"/><circle cx="48" cy="57" r="9" stroke="#ec4899" stroke-width="4.5"/><path d="M58 63 L130 65 L158 46" stroke="#ec4899"/><circle cx="170" cy="22" r="9" stroke="#38bdf8" stroke-width="4.5"/><path d="M166 32 L152 65 L164 102" stroke="#38bdf8"/><path d="M161 42 L134 58" stroke="#38bdf8"/></svg>`,
       po6: `<svg viewBox="0 0 240 116" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="100" x2="220" y2="100" stroke="#a196b8" stroke-opacity="0.35" stroke-width="3"/><circle cx="48" cy="85" r="9" stroke="#38bdf8" stroke-width="4.5"/><path d="M58 90 L132 92 L206 94" stroke="#38bdf8"/><circle cx="122" cy="26" r="9" stroke="#ec4899" stroke-width="4.5"/><path d="M124 36 L126 78 L146 94" stroke="#ec4899"/><path d="M124 48 L98 76" stroke="#ec4899"/></svg>`,
       po7: `<svg viewBox="0 0 240 116" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="100" x2="220" y2="100" stroke="#a196b8" stroke-opacity="0.35" stroke-width="3"/><circle cx="56" cy="48" r="9" stroke="#38bdf8" stroke-width="4.5"/><path d="M64 54 Q96 66 126 66 L160 80 L194 88" stroke="#38bdf8"/><circle cx="78" cy="68" r="9" stroke="#ec4899" stroke-width="4.5"/><path d="M86 74 Q112 82 136 80 L166 90 L198 94" stroke="#ec4899"/></svg>`,
-      po8: `<svg viewBox="0 0 240 116" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="100" x2="220" y2="100" stroke="#a196b8" stroke-opacity="0.35" stroke-width="3"/><circle cx="48" cy="85" r="9" stroke="#ec4899" stroke-width="4.5"/><path d="M58 90 L126 89 L154 38" stroke="#ec4899"/><circle cx="166" cy="30" r="9" stroke="#38bdf8" stroke-width="4.5"/><path d="M161 40 L140 76 L166 94 L198 94" stroke="#38bdf8"/><path d="M154 50 L132 70" stroke="#38bdf8"/></svg>`
+      po8: `<svg viewBox="0 0 240 116" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="100" x2="220" y2="100" stroke="#a196b8" stroke-opacity="0.35" stroke-width="3"/><circle cx="48" cy="85" r="9" stroke="#ec4899" stroke-width="4.5"/><path d="M58 90 L126 89 L154 38" stroke="#ec4899"/><circle cx="166" cy="30" r="9" stroke="#38bdf8" stroke-width="4.5"/><path d="M161 40 L140 76 L166 94 L198 94" stroke="#38bdf8"/><path d="M154 50 L132 70" stroke="#38bdf8"/></svg>`,
+      po9: `<svg viewBox="0 0 240 116" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="100" x2="220" y2="100" stroke="#a196b8" stroke-opacity="0.35" stroke-width="3"/><circle cx="44" cy="70" r="9" stroke="#ec4899" stroke-width="4.5"/><path d="M54 75 L114 78 L172 93" stroke="#ec4899"/><path d="M114 78 L156 54" stroke="#ec4899"/><circle cx="196" cy="70" r="9" stroke="#38bdf8" stroke-width="4.5"/><path d="M186 75 L126 78 L68 93" stroke="#38bdf8"/><path d="M126 78 L84 54" stroke="#38bdf8"/></svg>`,
+      po10: `<svg viewBox="0 0 240 116" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="100" x2="220" y2="100" stroke="#a196b8" stroke-opacity="0.35" stroke-width="3"/><circle cx="44" cy="84" r="9" stroke="#ec4899" stroke-width="4.5"/><path d="M54 89 L126 91 L160 72 L192 93" stroke="#ec4899"/><circle cx="180" cy="46" r="9" stroke="#38bdf8" stroke-width="4.5"/><path d="M172 53 L116 78 L58 91" stroke="#38bdf8"/><path d="M164 58 L182 93" stroke="#38bdf8"/></svg>`
     };
+    const savedMoves = JSON.parse(localStorage.getItem('ah_moves') || 'null');
+    const initialMoves = savedMoves
+      ? [...savedMoves, ...DEFAULT_MOVES.filter(dm => !savedMoves.some(sm => sm.id === dm.id))]
+      : DEFAULT_MOVES;
     const savedMods = JSON.parse(localStorage.getItem('ah_mods') || 'null');
 
     let state = {
-      moves: JSON.parse(localStorage.getItem('ah_moves') || 'null') || DEFAULT_MOVES,
+      moves: initialMoves,
       locations: initialLocations,
       modifiers: savedMods && savedMods.lingerie && savedMods.bdsm ? savedMods : {
         lingerie: [...DEFAULT_MODIFIERS.lingerie],
