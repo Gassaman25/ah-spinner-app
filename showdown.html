@@ -116,6 +116,50 @@
       padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 0.86rem;
     }
     .ach-item.locked { opacity: 0.45; }
+    .mod-banner {
+      display: none; margin-top: 10px; padding: 9px 12px; border-radius: 12px;
+      background: linear-gradient(135deg, rgba(236,72,153,0.14), rgba(168,85,247,0.16));
+      border: 1px solid rgba(236,72,153,0.38);
+      align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .mod-banner.show { display: flex; }
+    .mod-banner.bdsm {
+      background: linear-gradient(135deg, rgba(168,85,247,0.18), rgba(225,29,72,0.16));
+      border-color: rgba(168,85,247,0.48);
+    }
+    .mod-tag {
+      font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px;
+      color: #f472b6;
+    }
+    .mod-banner.bdsm .mod-tag { color: #c084fc; }
+    .mod-card { display: flex; flex-direction: column; gap: 10px; }
+    .mod-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      cursor: pointer; user-select: none;
+    }
+    .mod-body { display: none; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .mod-body.open { display: flex; }
+    .mod-toggles { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .mod-toggle {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 999px; padding: 6px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .mod-toggle.active-lingerie { background: rgba(236,72,153,0.2); border-color: var(--her); color: #fbcfe8; }
+    .mod-toggle.active-bdsm { background: rgba(168,85,247,0.22); border-color: #a855f7; color: #e9d5ff; }
+    .mod-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mod-chip {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 6px 10px; font-size: 0.76rem; font-weight: 600; cursor: pointer;
+      text-align: left;
+    }
+    .mod-chip.selected { border-color: var(--accent); background: rgba(225,29,72,0.2); color: #fff; }
+    .mod-add-row { display: flex; gap: 6px; }
+    .mod-add-row select, .mod-add-row input {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 8px 10px; font-size: 0.82rem;
+    }
+    .mod-add-row input { flex: 1; min-width: 0; }
+    .pill-btn.active { border-color: var(--her); background: rgba(236,72,153,0.16); color: #fbcfe8; }
   </style>
 </head>
 <body>
@@ -173,6 +217,13 @@
         </div>
         <span style="font-weight:900; color:#fcd34d;">2X</span>
       </div>
+      <div id="moveModBanner" class="mod-banner">
+        <div>
+          <div id="moveModTag" class="mod-tag">LINGERIE MODIFIER</div>
+          <div id="moveModText" style="font-size:0.85rem; font-weight:700; margin-top:2px;"></div>
+        </div>
+        <button id="clearModBtn" class="pill-btn" title="Clear modifier for this round">×</button>
+      </div>
     </div>
 
     <button id="spinBtn" class="spin-btn">Spin Next Round</button>
@@ -193,6 +244,32 @@
           <button class="pill-btn" data-sound="mute">Mute</button>
         </div>
         <button id="testSoundBtn" class="pill-btn">Test Sound</button>
+      </div>
+    </div>
+
+    <div class="card mod-card">
+      <div id="modHeader" class="mod-head">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:0.78rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.6px;">Modifiers</span>
+          <span id="modSummaryBadge" class="pill-btn" style="pointer-events:none;">Off</span>
+        </div>
+        <button id="modExpandBtn" class="pill-btn" type="button">Open ▾</button>
+      </div>
+      <div id="modBody" class="mod-body">
+        <div class="mod-toggles">
+          <button id="toggleLingerieBtn" class="mod-toggle" type="button">Lingerie: Off</button>
+          <button id="toggleBdsmBtn" class="mod-toggle" type="button">BDSM: Off</button>
+          <button id="rollModBtn" class="pill-btn" type="button">Roll Modifier</button>
+        </div>
+        <div id="modChips" class="mod-chips"></div>
+        <div class="mod-add-row">
+          <select id="newModCat">
+            <option value="lingerie">Lingerie</option>
+            <option value="bdsm">BDSM</option>
+          </select>
+          <input id="newModInput" placeholder="Add custom modifier..." />
+          <button id="addModBtn" class="ctrl-btn" type="button">Add</button>
+        </div>
       </div>
     </div>
   </div>
@@ -283,6 +360,25 @@
     ];
 
     const LOCATIONS = ['Bed', 'On the Couch', 'Kitchen', 'Bathroom', 'Study', 'In the Car'];
+    const DEFAULT_MODIFIERS = {
+      lingerie: [
+        'Lace Bodysuit / Teddy — keep it on, pull aside only',
+        'Stockings & Heels — keep them on for the full round',
+        'Matching Set — slow strip tease before starting',
+        'Sheer Robe / Silk — wear it open while teasing',
+        'Garter Belt & Thong — tease over the fabric first',
+        'Silk Sash Blindfold — soft sensory tease'
+      ],
+      bdsm: [
+        'Light Bondage — wrists tied or held above head',
+        'Blindfold — receiver stays blindfolded the whole timer',
+        'Collar & Lead — dominant partner guides every move',
+        'Spanking / Impact — light-to-firm spanks between strokes',
+        'Praise & Commands — receiver asks permission before moving',
+        'Feather / Ice Tease — alternate soft touch and firm grip'
+      ]
+    };
+    const savedMods = JSON.parse(localStorage.getItem('ah_mods') || 'null');
 
     let state = {
       herScore: 0,
@@ -292,6 +388,13 @@
       roundsPlayed: 0,
       twistsCompleted: 0,
       unlocked: JSON.parse(localStorage.getItem('ahs_ach') || '[]'),
+      modifiers: savedMods && savedMods.lingerie && savedMods.bdsm ? savedMods : {
+        lingerie: [...DEFAULT_MODIFIERS.lingerie],
+        bdsm: [...DEFAULT_MODIFIERS.bdsm]
+      },
+      modEnabled: JSON.parse(localStorage.getItem('ah_mod_enabled') || 'null') || { lingerie: false, bdsm: false },
+      currentModifier: null,
+      modOpen: false,
       currentLocation: 'Bed',
       locationLocked: false,
       currentMove: null,
@@ -462,8 +565,92 @@
 
       state.durationSec = (Math.floor(Math.random() * 7) + 3) * 30; // 90–270s
       state.remainingSec = state.durationSec;
+      state.currentModifier = pickRandomModifier();
+      renderModifiers();
       updateTimerUI();
       updateScoreUI();
+    }
+
+    function saveModifiers() {
+      localStorage.setItem('ah_mods', JSON.stringify(state.modifiers));
+      localStorage.setItem('ah_mod_enabled', JSON.stringify(state.modEnabled));
+    }
+
+    function getActiveModifierPool() {
+      const pool = [];
+      if (state.modEnabled.lingerie) state.modifiers.lingerie.forEach(text => pool.push({ cat: 'lingerie', text }));
+      if (state.modEnabled.bdsm) state.modifiers.bdsm.forEach(text => pool.push({ cat: 'bdsm', text }));
+      return pool;
+    }
+
+    function pickRandomModifier() {
+      const pool = getActiveModifierPool();
+      if (!pool.length) return null;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function renderMoveModifier() {
+      const banner = document.getElementById('moveModBanner');
+      if (!state.currentModifier) {
+        banner.classList.remove('show', 'bdsm');
+        return;
+      }
+      banner.classList.add('show');
+      banner.classList.toggle('bdsm', state.currentModifier.cat === 'bdsm');
+      document.getElementById('moveModTag').textContent = state.currentModifier.cat === 'bdsm' ? 'BDSM MODIFIER' : 'LINGERIE MODIFIER';
+      document.getElementById('moveModText').textContent = state.currentModifier.text;
+    }
+
+    function renderModifiers() {
+      const body = document.getElementById('modBody');
+      body.classList.toggle('open', state.modOpen);
+      document.getElementById('modExpandBtn').textContent = state.modOpen ? 'Hide ▴' : 'Open ▾';
+
+      const activeLabels = [];
+      if (state.modEnabled.lingerie) activeLabels.push('Lingerie');
+      if (state.modEnabled.bdsm) activeLabels.push('BDSM');
+      const summary = document.getElementById('modSummaryBadge');
+      summary.textContent = activeLabels.length ? activeLabels.join(' + ') : 'Off';
+      summary.classList.toggle('active', activeLabels.length > 0);
+
+      const lingBtn = document.getElementById('toggleLingerieBtn');
+      lingBtn.textContent = `Lingerie: ${state.modEnabled.lingerie ? 'On' : 'Off'}`;
+      lingBtn.classList.toggle('active-lingerie', state.modEnabled.lingerie);
+
+      const bdsmBtn = document.getElementById('toggleBdsmBtn');
+      bdsmBtn.textContent = `BDSM: ${state.modEnabled.bdsm ? 'On' : 'Off'}`;
+      bdsmBtn.classList.toggle('active-bdsm', state.modEnabled.bdsm);
+
+      const chipsEl = document.getElementById('modChips');
+      chipsEl.innerHTML = '';
+      const items = [
+        ...(state.modEnabled.lingerie ? state.modifiers.lingerie.map(text => ({ cat: 'lingerie', text })) : []),
+        ...(state.modEnabled.bdsm ? state.modifiers.bdsm.map(text => ({ cat: 'bdsm', text })) : [])
+      ];
+
+      if (!items.length) {
+        const hint = document.createElement('div');
+        hint.style.cssText = 'font-size:0.78rem; color:var(--muted);';
+        hint.textContent = 'Turn on Lingerie or BDSM above to auto-add a modifier each round, or tap one to apply it now.';
+        chipsEl.appendChild(hint);
+      } else {
+        items.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'mod-chip' + (state.currentModifier && state.currentModifier.cat === item.cat && state.currentModifier.text === item.text ? ' selected' : '');
+          btn.textContent = `${item.cat === 'bdsm' ? 'BDSM' : 'Lingerie'}: ${item.text}`;
+          btn.onclick = () => {
+            if (state.currentModifier && state.currentModifier.cat === item.cat && state.currentModifier.text === item.text) {
+              state.currentModifier = null;
+            } else {
+              state.currentModifier = { cat: item.cat, text: item.text };
+            }
+            renderModifiers();
+          };
+          chipsEl.appendChild(btn);
+        });
+      }
+      renderMoveModifier();
     }
 
     function awardPoints(target) {
@@ -491,6 +678,50 @@
     }
 
     document.getElementById('spinBtn').onclick = spinRound;
+    document.getElementById('modHeader').onclick = () => {
+      state.modOpen = !state.modOpen;
+      renderModifiers();
+    };
+    document.getElementById('toggleLingerieBtn').onclick = () => {
+      state.modEnabled.lingerie = !state.modEnabled.lingerie;
+      if (!state.modEnabled.lingerie && state.currentModifier && state.currentModifier.cat === 'lingerie') {
+        state.currentModifier = null;
+      }
+      saveModifiers();
+      renderModifiers();
+    };
+    document.getElementById('toggleBdsmBtn').onclick = () => {
+      state.modEnabled.bdsm = !state.modEnabled.bdsm;
+      if (!state.modEnabled.bdsm && state.currentModifier && state.currentModifier.cat === 'bdsm') {
+        state.currentModifier = null;
+      }
+      saveModifiers();
+      renderModifiers();
+    };
+    document.getElementById('rollModBtn').onclick = () => {
+      if (!state.modEnabled.lingerie && !state.modEnabled.bdsm) {
+        state.modEnabled.lingerie = true;
+        state.modEnabled.bdsm = true;
+        saveModifiers();
+      }
+      state.currentModifier = pickRandomModifier();
+      renderModifiers();
+    };
+    document.getElementById('clearModBtn').onclick = () => {
+      state.currentModifier = null;
+      renderModifiers();
+    };
+    document.getElementById('addModBtn').onclick = () => {
+      const cat = document.getElementById('newModCat').value;
+      const val = document.getElementById('newModInput').value.trim();
+      if (!val || state.modifiers[cat].includes(val)) return;
+      state.modifiers[cat].unshift(val);
+      state.modEnabled[cat] = true;
+      state.currentModifier = { cat, text: val };
+      saveModifiers();
+      document.getElementById('newModInput').value = '';
+      renderModifiers();
+    };
     document.getElementById('lockBtn').onclick = () => { state.locationLocked = !state.locationLocked; renderLocations(); };
     document.getElementById('startPauseBtn').onclick = () => state.timerRunning ? stopTimer() : startTimer();
     document.getElementById('minus30Btn').onclick = () => {
@@ -560,6 +791,7 @@
     };
 
     renderLocations();
+    renderModifiers();
     updateTimerUI();
     updateScoreUI();
   </script>
