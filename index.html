@@ -284,12 +284,16 @@
       { id: 'po8', cat: 'POSITIONS', title: 'Legs on Shoulders', desc: 'Face-to-face missionary with her ankles resting on your shoulders for deeper penetration.', enabled: true }
     ];
 
-    const DEFAULT_LOCATIONS = ['Bed', 'On the Couch', 'In a Different Room', 'In the Car'];
+    const DEFAULT_LOCATIONS = ['Bed', 'On the Couch', 'Kitchen', 'Bathroom', 'Study', 'In the Car'];
+    const savedLocations = JSON.parse(localStorage.getItem('ah_locs') || 'null');
+    const initialLocations = savedLocations
+      ? [...new Set(savedLocations.flatMap(loc => loc === 'In a Different Room' ? ['Kitchen', 'Bathroom', 'Study'] : [loc]))]
+      : DEFAULT_LOCATIONS;
     const CATEGORIES = ['ALL', 'FOR HER', 'FOR HIM', 'MUTUAL', 'POSITIONS'];
 
     let state = {
       moves: JSON.parse(localStorage.getItem('ah_moves') || 'null') || DEFAULT_MOVES,
-      locations: JSON.parse(localStorage.getItem('ah_locs') || 'null') || DEFAULT_LOCATIONS,
+      locations: initialLocations,
       activeCat: 'ALL',
       turnBalance: true,
       lastRole: null,
