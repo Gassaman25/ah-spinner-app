@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>After Hours — Couples Spinner</title>
+  <meta name="robots" content="noindex, nofollow" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <style>
@@ -220,9 +221,65 @@
     }
     .diagram-legend span { display: inline-flex; align-items: center; gap: 5px; }
     .diagram-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 999px; }
+    .pin-gate {
+      position: fixed; inset: 0; z-index: 200;
+      background: radial-gradient(circle at top, #1b132b 0%, var(--bg) 70%);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .pin-gate.unlocked { display: none; }
+    .pin-box {
+      width: 100%; max-width: 310px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 22px; padding: 24px 20px; text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .pin-dots { display: flex; justify-content: center; gap: 14px; margin: 18px 0 8px; }
+    .pin-dot {
+      width: 14px; height: 14px; border-radius: 999px;
+      border: 2px solid var(--muted); background: transparent; transition: all 0.14s ease;
+    }
+    .pin-dot.filled { background: var(--accent); border-color: var(--accent); transform: scale(1.1); }
+    .pin-dots.shake { animation: pinShake 0.32s ease; }
+    @keyframes pinShake {
+      0%,100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+    .pin-err { min-height: 18px; font-size: 0.78rem; color: #fb7185; font-weight: 600; margin-bottom: 12px; }
+    .pin-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .pin-key {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 14px; padding: 14px 0; font-size: 1.2rem; font-weight: 700; cursor: pointer;
+    }
+    .pin-key:active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .pin-key.muted { font-size: 0.85rem; color: var(--muted); }
   </style>
 </head>
 <body>
+  <div id="pinGate" class="pin-gate">
+    <div class="pin-box">
+      <div style="font-size:1.6rem; margin-bottom:6px;">🔒</div>
+      <h2 style="margin:0; font-size:1.15rem; font-weight:800;">Private Access</h2>
+      <p style="margin:4px 0 0; font-size:0.82rem; color:var(--muted);">Enter 4-digit PIN to continue</p>
+      <div id="pinDots" class="pin-dots">
+        <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+      </div>
+      <div id="pinErr" class="pin-err"></div>
+      <div class="pin-pad" id="pinPad">
+        <button class="pin-key" type="button" data-k="1">1</button>
+        <button class="pin-key" type="button" data-k="2">2</button>
+        <button class="pin-key" type="button" data-k="3">3</button>
+        <button class="pin-key" type="button" data-k="4">4</button>
+        <button class="pin-key" type="button" data-k="5">5</button>
+        <button class="pin-key" type="button" data-k="6">6</button>
+        <button class="pin-key" type="button" data-k="7">7</button>
+        <button class="pin-key" type="button" data-k="8">8</button>
+        <button class="pin-key" type="button" data-k="9">9</button>
+        <button class="pin-key muted" type="button" data-k="clr">Clear</button>
+        <button class="pin-key" type="button" data-k="0">0</button>
+        <button class="pin-key muted" type="button" data-k="del">⌫</button>
+      </div>
+    </div>
+  </div>
   <div class="app">
     <header>
       <div class="brand">
@@ -1011,6 +1068,65 @@
     renderLocations();
     renderModifiers();
     updateTimerUI();
+
+    (function initPinGate() {
+      const TARGET_HASH = 2952472316;
+      const gate = document.getElementById('pinGate');
+      const dotsEl = document.getElementById('pinDots');
+      const dots = dotsEl.querySelectorAll('.pin-dot');
+      const errEl = document.getElementById('pinErr');
+      let entry = '';
+
+      function hashPin(p) {
+        let h = 2166136261;
+        for (let i = 0; i < p.length; i++) {
+          h ^= p.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+
+      if (sessionStorage.getItem('ah_unlocked') === '1') {
+        gate.classList.add('unlocked');
+        return;
+      }
+
+      function syncDots() {
+        dots.forEach((d, i) => d.classList.toggle('filled', i < entry.length));
+      }
+
+      function handleKey(k) {
+        if (k === 'clr') { entry = ''; errEl.textContent = ''; syncDots(); return; }
+        if (k === 'del') { entry = entry.slice(0, -1); errEl.textContent = ''; syncDots(); return; }
+        if (entry.length >= 4 || !/^[0-9]$/.test(k)) return;
+        entry += k;
+        errEl.textContent = '';
+        syncDots();
+        if (entry.length === 4) {
+          if (hashPin(entry) === TARGET_HASH) {
+            sessionStorage.setItem('ah_unlocked', '1');
+            gate.classList.add('unlocked');
+          } else {
+            errEl.textContent = 'Incorrect PIN — try again';
+            dotsEl.classList.remove('shake');
+            void dotsEl.offsetWidth;
+            dotsEl.classList.add('shake');
+            setTimeout(() => { entry = ''; syncDots(); }, 380);
+          }
+        }
+      }
+
+      document.getElementById('pinPad').onclick = (e) => {
+        const btn = e.target.closest('button[data-k]');
+        if (btn) handleKey(btn.dataset.k);
+      };
+      document.addEventListener('keydown', (e) => {
+        if (gate.classList.contains('unlocked')) return;
+        if (e.key >= '0' && e.key <= '9') handleKey(e.key);
+        else if (e.key === 'Backspace') handleKey('del');
+        else if (e.key === 'Escape') handleKey('clr');
+      });
+    })();
   </script>
 </body>
 </html>
