@@ -314,6 +314,30 @@
     }
     .pin-key:active { background: var(--accent); border-color: var(--accent); color: #fff; }
     .pin-key.muted { font-size: 0.85rem; color: var(--muted); }
+    .night-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .night-row::-webkit-scrollbar { display: none; }
+    .night-chip {
+      flex-shrink: 0; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); border-radius: 999px; padding: 5px 11px; font-size: 0.74rem;
+      font-weight: 700; cursor: pointer; transition: all 0.14s ease;
+    }
+    .night-chip.active { background: rgba(225,29,72,0.18); border-color: var(--accent); color: #fda4af; }
+    .recap-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .break-overlay {
+      position: fixed; inset: 0; z-index: 180;
+      background: rgba(5, 4, 10, 0.96);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 28px; cursor: pointer;
+    }
+    .break-overlay.open { display: flex; }
+    .reward-box {
+      margin-top: 12px; padding: 12px; border-radius: 12px;
+      background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.4);
+      text-align: left; display: flex; flex-direction: column; gap: 8px;
+    }
   </style>
 </head>
 <body>
@@ -342,6 +366,12 @@
       </div>
     </div>
   </div>
+  <div id="breakOverlay" class="break-overlay" role="button" tabindex="0">
+    <div style="font-size:2.2rem; margin-bottom:10px; opacity:0.85;">💧</div>
+    <h2 style="margin:0 0 6px; font-size:1.25rem; font-weight:800; color:#e2e8f0;">Water &amp; Cuddle Break</h2>
+    <p style="margin:0; font-size:0.86rem; color:var(--muted);">Timer paused • Round &amp; streak saved</p>
+    <p style="margin:18px 0 0; font-size:0.78rem; color:#64748b;">Tap anywhere to resume</p>
+  </div>
   <div id="toast" class="toast"></div>
 
   <div class="app">
@@ -353,6 +383,7 @@
         <button id="achBtn" class="pill-btn">🏆</button>
         <button id="scorePanelBtn" class="pill-btn">Score</button>
         <button id="endSessionBtn" class="pill-btn" style="border-color:#e11d48; color:#fda4af;">End</button>
+        <button id="breakBtn" class="pill-btn" title="Water Break / Dim Screen" style="padding:6px 8px;">💧</button>
         <button id="instantLockBtn" class="pill-btn" title="Lock App" style="padding:6px 8px;">🔒</button>
       </div>
     </header>
@@ -361,6 +392,12 @@
       <a href="./index.html" class="mode-tab">Classic Spinner</a>
       <a href="./showdown.html" class="mode-tab active">🏆 Showdown</a>
     </nav>
+
+    <div class="night-row" id="nightRow">
+      <button class="night-chip" type="button" data-night="quickie">⚡ Quickie</button>
+      <button class="night-chip" type="button" data-night="slowburn">🕯️ Slow Burn</button>
+      <button class="night-chip" type="button" data-night="kinky">🔥 Kinky Night</button>
+    </div>
 
     <div class="scoreboard">
       <div class="player-box">
@@ -397,6 +434,7 @@
       <button class="vibe-chip" type="button" data-vibe="spicy">Spicy</button>
       <button class="vibe-chip" type="button" data-vibe="wild">Wild</button>
       <button class="vibe-chip" type="button" data-vibe="all">Any</button>
+      <button id="manageTwistsBtn" class="vibe-chip" type="button">🎲 Twists</button>
       <button id="planFlowBtn" class="vibe-chip" type="button" style="border-color:rgba(245,158,11,0.5); color:#fcd34d;">✨ Plan Tonight</button>
     </div>
 
@@ -464,9 +502,10 @@
         </div>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
-        <div id="soundPills" style="display:flex; gap:5px;">
+        <div id="soundPills" style="display:flex; gap:5px; flex-wrap:wrap;">
           <button class="pill-btn active" data-sound="chime">Chime</button>
           <button class="pill-btn" data-sound="bell">Bell</button>
+          <button class="pill-btn" data-sound="voice">Voice</button>
           <button class="pill-btn" data-sound="mute">Mute</button>
         </div>
         <button id="testSoundBtn" class="pill-btn">Test Sound</button>
@@ -498,6 +537,19 @@
           <input id="newModInput" placeholder="Add custom modifier..." />
           <button id="addModBtn" class="ctrl-btn" type="button">Add</button>
         </div>
+      </div>
+    </div>
+
+    <div class="card mod-card" id="recapCard">
+      <div id="recapHeader" class="mod-head">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:0.78rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.6px;">Tonight's Recap</span>
+          <span id="recapCount" class="pill-btn" style="pointer-events:none;">0 played</span>
+        </div>
+        <button id="recapExpandBtn" class="pill-btn" type="button">Open ▾</button>
+      </div>
+      <div id="recapBody" class="mod-body">
+        <div id="recapList" style="display:flex; flex-direction:column; gap:6px;"></div>
       </div>
     </div>
   </div>
@@ -535,6 +587,17 @@
       <h2 id="winnerTitle" style="margin:6px 0;">Session Winner</h2>
       <p id="winnerSubtitle" style="color:var(--muted); font-size:0.92rem; margin:0 0 14px;"></p>
       <div id="summaryStats" style="text-align:left; background:var(--surface-2); padding:12px; border-radius:12px; font-size:0.86rem; line-height:1.7;"></div>
+      <div class="reward-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span style="font-size:0.72rem; font-weight:800; color:#fcd34d; text-transform:uppercase; letter-spacing:0.6px;">🎁 Winner's Reward</span>
+          <button id="spinRewardBtn" class="pill-btn" type="button" style="border-color:rgba(245,158,11,0.55); color:#fcd34d;">Spin Reward</button>
+        </div>
+        <div id="rewardText" style="font-size:0.92rem; font-weight:700; color:#fff;">Tap "Spin Reward" to claim tonight's prize!</div>
+        <div style="display:flex; gap:6px;">
+          <input id="newRewardInput" placeholder="Add custom reward..." style="flex:1; background:var(--surface); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:7px 9px; font-size:0.8rem;" />
+          <button id="addRewardBtn" class="pill-btn" type="button">Add</button>
+        </div>
+      </div>
       <div style="display:flex; gap:8px; margin-top:14px;">
         <button id="newSessionBtn" class="spin-btn" style="padding:11px;">Reset Scores</button>
         <button id="closeSummaryBtn" class="pill-btn" style="padding:11px 16px;">Keep Playing</button>
@@ -554,6 +617,21 @@
         <input id="himNameInput" placeholder="Him nickname (default: Him)" style="background:var(--surface-2); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:10px 12px; font-size:0.9rem;" />
         <button id="saveNamesBtn" class="spin-btn" style="padding:11px;">Save Nicknames</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Shared Twists Pool Modal -->
+  <div id="twistsModal" class="modal-backdrop">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">Shared Twists Pool</h3>
+        <button id="closeTwistsBtn" class="pill-btn">Done</button>
+      </div>
+      <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <input id="newTwistInput" placeholder="Add custom twist..." style="flex:1; background:var(--surface-2); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:8px 10px; font-size:0.85rem;" />
+        <button id="addTwistBtn" class="ctrl-btn" type="button">Add</button>
+      </div>
+      <div id="twistsList" style="max-height:260px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
     </div>
   </div>
 
@@ -722,17 +800,54 @@
       : LOCATIONS;
     const savedMods = JSON.parse(localStorage.getItem('ah_mods') || 'null');
 
+    const DEFAULT_TWISTS = [
+      { id: 'tw1', text: 'Eyes closed for the entire round', enabled: true },
+      { id: 'tw2', text: 'Whisper what you want next in their ear', enabled: true },
+      { id: 'tw3', text: 'Slow-motion only for the first 30 seconds', enabled: true },
+      { id: 'tw4', text: 'No talking — eye contact and breathing only', enabled: true },
+      { id: 'tw5', text: 'Switch who is in control halfway through', enabled: true },
+      { id: 'tw6', text: 'Lights dimmed or off for this round', enabled: true },
+      { id: 'tw7', text: 'Receiver keeps hands above head or gripping sheets', enabled: true },
+      { id: 'tw8', text: 'Silent Mode — No moaning or talking until the timer ends', enabled: true },
+      { id: 'tw9', text: 'No Hands Allowed — Giver keeps hands behind their back', enabled: true },
+      { id: 'tw10', text: 'Edge Only — Bring partner right to the edge without finishing', enabled: true },
+      { id: 'tw11', text: 'Ultra Slow-Motion — Half-speed teasing only', enabled: true },
+      { id: 'tw12', text: 'Unbroken Eye Contact — Keep eyes locked the entire round', enabled: true },
+      { id: 'tw13', text: 'Blindfolded Receiver — Close eyes or wear a blindfold', enabled: true }
+    ];
+    const DEFAULT_REWARDS = [
+      "Winner picks tonight's Finale",
+      '10-minute full-body massage tomorrow',
+      'Winner chooses the next lingerie or toy',
+      'Breakfast in bed or coffee duty tomorrow',
+      'Winner gets total control for the next round',
+      'Guilt-free veto on any move next session'
+    ];
+    const savedTwists = JSON.parse(localStorage.getItem('ah_twists_pool') || 'null');
+    const initialTwists = savedTwists
+      ? [...savedTwists, ...DEFAULT_TWISTS.filter(dt => !savedTwists.some(st => st.id === dt.id))]
+      : DEFAULT_TWISTS.map(t => ({ ...t }));
+    const savedRewards = JSON.parse(localStorage.getItem('ah_rewards') || 'null');
+    const initialRewards = savedRewards && savedRewards.length ? savedRewards : [...DEFAULT_REWARDS];
+
     const savedNames = JSON.parse(localStorage.getItem('ah_names') || 'null');
 
     let state = {
       moves: initialMoves,
       locations: initialLocations,
+      twistsPool: initialTwists,
+      rewards: initialRewards,
       favorites: JSON.parse(localStorage.getItem('ah_favs') || '[]'),
       names: { her: (savedNames && savedNames.her) || 'Her', him: (savedNames && savedNames.him) || 'Him' },
       herSwaps: 2,
       himSwaps: 2,
       flow: null,
+      history: [],
+      recapOpen: false,
+      warned30: false,
       warned10: false,
+      wasRunningBeforeBreak: false,
+      timerPreset: 'default',
       usedIds: new Set(),
       activeCat: 'ALL',
       vibe: 'auto',
@@ -779,6 +894,31 @@
       setTimeout(() => t.classList.remove('show'), 2800);
     }
 
+    function speakCue(text) {
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.rate = 0.94;
+          u.pitch = 0.98;
+          u.volume = 0.85;
+          window.speechSynthesis.speak(u);
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    function saveTwists() {
+      localStorage.setItem('ah_twists_pool', JSON.stringify(state.twistsPool));
+    }
+
+    function pickRandomTwist() {
+      const active = state.twistsPool.filter(t => t.enabled);
+      if (!active.length) return '';
+      return active[Math.floor(Math.random() * active.length)].text;
+    }
+
     function unlockAch(id) {
       if (state.unlocked.includes(id)) return;
       state.unlocked.push(id);
@@ -795,8 +935,13 @@
       if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
     }
 
-    function playSound(type = state.soundType) {
+    function playSound(type = state.soundType, isEnd = false) {
       if (type === 'mute') return;
+      if (type === 'voice') {
+        const spoke = speakCue(isEnd ? "Time's up. Award points." : '30 seconds left');
+        if (spoke) return;
+        type = 'chime';
+      }
       unlockAudio();
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
@@ -816,6 +961,9 @@
     function playWarningBeep() {
       if (navigator.vibrate) { try { navigator.vibrate(120); } catch (_) {} }
       if (state.soundType === 'mute') return;
+      if (state.soundType === 'voice') {
+        if (speakCue('10 seconds')) return;
+      }
       unlockAudio();
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
@@ -901,6 +1049,10 @@
     function tickTimer() {
       if (!state.timerRunning || !state.timerEndTimestamp) return;
       const diff = (state.timerEndTimestamp - Date.now()) / 1000;
+      if (diff <= 30 && diff > 10 && !state.warned30) {
+        state.warned30 = true;
+        if (state.soundType === 'voice') speakCue('30 seconds left');
+      }
       if (diff <= 10 && diff > 0 && !state.warned10) {
         state.warned10 = true;
         playWarningBeep();
@@ -908,7 +1060,7 @@
       if (diff <= 0) {
         state.remainingSec = 0;
         stopTimer();
-        playSound();
+        playSound(state.soundType, true);
         openAwardModal();
       } else {
         state.remainingSec = diff;
@@ -919,6 +1071,7 @@
     function startTimer() {
       unlockAudio();
       if (state.remainingSec <= 0) state.remainingSec = state.durationSec;
+      if (state.remainingSec > 30) state.warned30 = false;
       if (state.remainingSec > 10) state.warned10 = false;
       state.timerRunning = true;
       state.timerEndTimestamp = Date.now() + state.remainingSec * 1000;
@@ -988,16 +1141,127 @@
         : 'Finish Flow & New Plan';
     }
 
-    function showChosenRound(move) {
+    function recordHistory(move) {
+      state.history = state.history.filter(h => h.id !== move.id);
+      state.history.unshift({ id: move.id, title: move.title, cat: move.cat, desc: move.desc });
+      if (state.history.length > 25) state.history.pop();
+      renderRecap();
+    }
+
+    function renderRecap() {
+      document.getElementById('recapBody').classList.toggle('open', state.recapOpen);
+      document.getElementById('recapExpandBtn').textContent = state.recapOpen ? 'Hide ▴' : 'Open ▾';
+      document.getElementById('recapCount').textContent = `${state.history.length} played`;
+      const list = document.getElementById('recapList');
+      if (!state.history.length) {
+        list.innerHTML = '<div style="font-size:0.78rem; color:var(--muted);">Moves you spin tonight appear here for quick replay or favoriting. Cleared automatically on lock.</div>';
+        return;
+      }
+      list.innerHTML = state.history.map(item => {
+        const isFav = state.favorites.includes(item.id);
+        return `<div class="recap-item">
+          <div style="min-width:0;">
+            <div style="font-size:0.84rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.title}</div>
+            <div style="font-size:0.7rem; color:var(--muted);">${catLabel(item.cat)}</div>
+          </div>
+          <div style="display:flex; gap:5px; flex-shrink:0;">
+            <button class="pill-btn recap-fav" type="button" data-id="${item.id}" style="padding:4px 8px; ${isFav ? 'color:#fb7185; border-color:rgba(244,63,94,0.5);' : ''}">${isFav ? '♥' : '♡'}</button>
+            <button class="pill-btn recap-jump" type="button" data-id="${item.id}" style="padding:4px 9px;">Jump</button>
+          </div>
+        </div>`;
+      }).join('');
+      list.querySelectorAll('.recap-fav').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.id;
+          const idx = state.favorites.indexOf(id);
+          if (idx >= 0) state.favorites.splice(idx, 1);
+          else state.favorites.push(id);
+          localStorage.setItem('ah_favs', JSON.stringify(state.favorites));
+          renderFavBtn();
+          renderFilters();
+          renderRecap();
+        };
+      });
+      list.querySelectorAll('.recap-jump').forEach(btn => {
+        btn.onclick = () => {
+          const found = state.moves.find(m => m.id === btn.dataset.id) || state.history.find(h => h.id === btn.dataset.id);
+          if (found) {
+            stopTimer();
+            showChosenRound(found, true);
+            showToast(`Jumped back to: ${found.title}`);
+          }
+        };
+      });
+    }
+
+    function renderTwistsModalList() {
+      const list = document.getElementById('twistsList');
+      if (!list) return;
+      list.innerHTML = state.twistsPool.map(t => `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 9px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border);">
+          <span style="font-size:0.8rem;">${t.text}</span>
+          <input type="checkbox" style="width:18px; height:18px; flex-shrink:0;" ${t.enabled ? 'checked' : ''} data-tid="${t.id}" />
+        </div>
+      `).join('');
+      list.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.onchange = () => {
+          const item = state.twistsPool.find(x => x.id === cb.dataset.tid);
+          if (item) { item.enabled = cb.checked; saveTwists(); }
+        };
+      });
+    }
+
+    function setVibeUI(vibe) {
+      state.vibe = vibe;
+      document.querySelectorAll('#vibeRow button[data-vibe]').forEach(b => {
+        b.classList.toggle('active', b.dataset.vibe === vibe);
+      });
+    }
+
+    function applyNightPreset(kind) {
+      document.querySelectorAll('#nightRow button').forEach(b => {
+        b.classList.toggle('active', b.dataset.night === kind);
+      });
+      if (kind === 'quickie') {
+        state.flow = null;
+        renderFlow();
+        state.timerPreset = 'quick';
+        setVibeUI('spicy');
+        state.durationSec = 90;
+        state.remainingSec = 90;
+        updateTimerUI();
+        showToast('⚡ Quickie mode: 1–2m timers + Spicy vibe');
+      } else if (kind === 'slowburn') {
+        state.timerPreset = 'long';
+        setVibeUI('auto');
+        startFlow();
+        showToast("🕯️ Slow Burn: 3–6m timers + Tonight's Flow");
+      } else if (kind === 'kinky') {
+        state.flow = null;
+        renderFlow();
+        state.timerPreset = 'default';
+        setVibeUI('wild');
+        state.modEnabled.bdsm = true;
+        state.modEnabled.toys = true;
+        saveModifiers();
+        state.currentModifier = pickRandomModifier();
+        renderModifiers();
+        showToast('🔥 Kinky Night: Wild + BDSM & Toys On');
+      }
+    }
+
+    function showChosenRound(move, fromRecap = false) {
       state.isFinale = false;
       state.currentMove = move;
       state.currentMoveId = move.id;
       state.diagramOpen = false;
+      state.warned30 = false;
       state.warned10 = false;
       document.getElementById('moveCard').classList.remove('finale');
 
-      state.hasTwist = Math.random() < 0.45;
-      state.twistText = state.hasTwist ? CHALLENGES[Math.floor(Math.random() * CHALLENGES.length)] : '';
+      const twistPick = pickRandomTwist();
+      state.hasTwist = Boolean(twistPick) && Math.random() < 0.45;
+      state.twistText = state.hasTwist ? twistPick : '';
 
       const badge = document.getElementById('moveBadge');
       badge.textContent = move.cat === 'FOR HER' ? `FOR ${state.names.her.toUpperCase()}` : move.cat === 'FOR HIM' ? `FOR ${state.names.him.toUpperCase()}` : move.cat;
@@ -1013,8 +1277,11 @@
         cBox.style.display = 'none';
       }
 
-      state.durationSec = (Math.floor(Math.random() * 7) + 3) * 30;
+      if (state.timerPreset === 'quick') state.durationSec = (Math.floor(Math.random() * 3) + 2) * 30;
+      else if (state.timerPreset === 'long') state.durationSec = (Math.floor(Math.random() * 7) + 6) * 30;
+      else state.durationSec = (Math.floor(Math.random() * 7) + 3) * 30;
       state.remainingSec = state.durationSec;
+      if (!fromRecap) recordHistory(move);
       renderPositionDiagram();
       renderFavBtn();
       state.currentModifier = pickRandomModifier();
@@ -1380,6 +1647,42 @@
       state.flow = null;
       renderFlow();
     };
+    document.querySelectorAll('#nightRow button').forEach(btn => {
+      btn.onclick = () => applyNightPreset(btn.dataset.night);
+    });
+    document.getElementById('recapHeader').onclick = () => {
+      state.recapOpen = !state.recapOpen;
+      renderRecap();
+    };
+    document.getElementById('breakBtn').onclick = () => {
+      state.wasRunningBeforeBreak = state.timerRunning;
+      stopTimer();
+      document.getElementById('breakOverlay').classList.add('open');
+    };
+    document.getElementById('breakOverlay').onclick = () => {
+      document.getElementById('breakOverlay').classList.remove('open');
+      if (state.wasRunningBeforeBreak) {
+        state.wasRunningBeforeBreak = false;
+        startTimer();
+        showToast('Resumed right where you left off');
+      }
+    };
+    document.getElementById('manageTwistsBtn').onclick = () => {
+      renderTwistsModalList();
+      document.getElementById('twistsModal').classList.add('open');
+    };
+    document.getElementById('closeTwistsBtn').onclick = () => {
+      document.getElementById('twistsModal').classList.remove('open');
+    };
+    document.getElementById('addTwistBtn').onclick = () => {
+      const txt = document.getElementById('newTwistInput').value.trim();
+      if (!txt) return;
+      state.twistsPool.unshift({ id: 'tw_c_' + Date.now(), text: txt, enabled: true });
+      saveTwists();
+      document.getElementById('newTwistInput').value = '';
+      renderTwistsModalList();
+      showToast('Custom twist added to shared pool');
+    };
     document.getElementById('instantLockBtn').onclick = () => {
       if (window.lockApp) window.lockApp();
     };
@@ -1529,6 +1832,20 @@
       `;
       document.getElementById('summaryModal').classList.add('open');
     };
+    document.getElementById('spinRewardBtn').onclick = () => {
+      if (!state.rewards.length) return;
+      const pick = state.rewards[Math.floor(Math.random() * state.rewards.length)];
+      document.getElementById('rewardText').textContent = `✨ ${pick}`;
+    };
+    document.getElementById('addRewardBtn').onclick = () => {
+      const val = document.getElementById('newRewardInput').value.trim();
+      if (!val) return;
+      state.rewards.unshift(val);
+      localStorage.setItem('ah_rewards', JSON.stringify(state.rewards));
+      document.getElementById('newRewardInput').value = '';
+      document.getElementById('rewardText').textContent = `✨ ${val}`;
+      showToast('Custom reward saved');
+    };
     document.getElementById('closeSummaryBtn').onclick = () => document.getElementById('summaryModal').classList.remove('open');
     document.getElementById('newSessionBtn').onclick = () => {
       state.herScore = 0; state.himScore = 0; state.streak = 0;
@@ -1543,6 +1860,7 @@
     renderSwaps();
     renderLocations();
     renderModifiers();
+    renderRecap();
     updateTimerUI();
     updateScoreUI();
 
@@ -1601,6 +1919,9 @@
 
       window.lockApp = () => {
         sessionStorage.removeItem('ah_unlocked');
+        state.history = [];
+        renderRecap();
+        document.getElementById('breakOverlay').classList.remove('open');
         entry = '';
         errEl.textContent = '';
         syncDots();
