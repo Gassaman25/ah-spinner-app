@@ -3,10 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>After Hours: Showdown</title>
+  <title>Hub 25 — Showdown</title>
   <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#09080f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Hub 25" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
   <style>
     :root {
       --bg: #09080f;
@@ -35,6 +40,19 @@
     }
     .app { width: 100%; max-width: 490px; display: flex; flex-direction: column; gap: 11px; }
     header { display: flex; align-items: center; justify-content: space-between; }
+    .mode-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 4px;
+    }
+    .mode-tab {
+      text-align: center; text-decoration: none; font-size: 0.82rem; font-weight: 700;
+      padding: 8px 10px; border-radius: 10px; color: var(--muted); transition: all 0.15s ease;
+    }
+    .mode-tab.active {
+      background: linear-gradient(135deg, rgba(225,29,72,0.28), rgba(245,158,11,0.22));
+      border: 1px solid rgba(225,29,72,0.55); color: #fff;
+    }
     .brand { display: flex; align-items: center; gap: 8px; }
     .brand h1 { font-size: 1.12rem; margin: 0; font-weight: 800; }
     .pill-btn {
@@ -63,6 +81,28 @@
       border-radius: 999px; padding: 4px 10px; font-size: 0.76rem; font-weight: 600; cursor: pointer;
     }
     .loc-pill.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .filters::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      white-space: nowrap; background: var(--surface); border: 1px solid var(--border);
+      color: var(--muted); border-radius: 999px; padding: 5px 11px; font-size: 0.76rem;
+      font-weight: 700; cursor: pointer;
+    }
+    .filter-chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .vibe-row { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .vibe-row::-webkit-scrollbar { display: none; }
+    .vibe-label { font-size: 0.7rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+    .vibe-chip {
+      white-space: nowrap; background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--muted); border-radius: 999px; padding: 4px 10px; font-size: 0.74rem;
+      font-weight: 700; cursor: pointer;
+    }
+    .vibe-chip.active { background: rgba(236,72,153,0.2); border-color: var(--her); color: #fbcfe8; }
+    .fav-btn {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 999px; padding: 2px 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .fav-btn.active { background: rgba(225,29,72,0.2); border-color: var(--accent); color: #fb7185; }
     .move-card { min-height: 210px; display: flex; flex-direction: column; justify-content: space-between; transition: opacity 0.18s; }
     .move-card.animating { opacity: 0.25; }
     .badge {
@@ -133,6 +173,11 @@
       color: #f472b6;
     }
     .mod-banner.bdsm .mod-tag { color: #c084fc; }
+    .mod-banner.toys {
+      background: linear-gradient(135deg, rgba(56,189,248,0.18), rgba(16,185,129,0.14));
+      border-color: rgba(56,189,248,0.48);
+    }
+    .mod-banner.toys .mod-tag { color: #38bdf8; }
     .mod-card { display: flex; flex-direction: column; gap: 10px; }
     .mod-head {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -147,6 +192,7 @@
     }
     .mod-toggle.active-lingerie { background: rgba(236,72,153,0.2); border-color: var(--her); color: #fbcfe8; }
     .mod-toggle.active-bdsm { background: rgba(168,85,247,0.22); border-color: #a855f7; color: #e9d5ff; }
+    .mod-toggle.active-toys { background: rgba(56,189,248,0.2); border-color: var(--him); color: #bae6fd; }
     .mod-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .mod-chip {
       background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
@@ -291,6 +337,11 @@
       </div>
     </header>
 
+    <nav class="mode-switch" aria-label="Mode Switcher">
+      <a href="./index.html" class="mode-tab">Classic Spinner</a>
+      <a href="./showdown.html" class="mode-tab active">🏆 Showdown</a>
+    </nav>
+
     <div class="scoreboard">
       <div class="player-box">
         <div id="herLabel" class="player-name" style="color:var(--her);">Her</div>
@@ -315,11 +366,25 @@
       <div id="locPills" class="loc-pills" style="display:none;"></div>
     </div>
 
+    <div class="filters" id="categoryFilters"></div>
+
+    <div class="vibe-row" id="vibeRow">
+      <span class="vibe-label">Vibe:</span>
+      <button class="vibe-chip active" type="button" data-vibe="auto">Auto-Escalate</button>
+      <button class="vibe-chip" type="button" data-vibe="warmup">Warm-Up</button>
+      <button class="vibe-chip" type="button" data-vibe="spicy">Spicy</button>
+      <button class="vibe-chip" type="button" data-vibe="wild">Wild</button>
+      <button class="vibe-chip" type="button" data-vibe="all">Any</button>
+    </div>
+
     <div id="moveCard" class="card move-card">
       <div>
-        <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
           <span id="moveBadge" class="badge">READY</span>
-          <span id="roundPtsBadge" style="font-size:0.78rem; font-weight:800; color:var(--gold);">Base: 100 pts</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span id="roundPtsBadge" style="font-size:0.78rem; font-weight:800; color:var(--gold);">Base: 100 pts</span>
+            <button id="favBtn" class="fav-btn" type="button" style="display:none;" title="Save to Favorites">♡</button>
+          </div>
         </div>
         <h2 id="moveTitle" class="move-title">Spin to Start Showdown</h2>
         <p id="moveDesc" class="move-desc">Complete full timers to earn points, build your streak, and conquer 2x bonus twists.</p>
@@ -389,6 +454,7 @@
         <div class="mod-toggles">
           <button id="toggleLingerieBtn" class="mod-toggle" type="button">Lingerie: Off</button>
           <button id="toggleBdsmBtn" class="mod-toggle" type="button">BDSM: Off</button>
+          <button id="toggleToysBtn" class="mod-toggle" type="button">Toys: Off</button>
           <button id="rollModBtn" class="pill-btn" type="button">Roll Modifier</button>
         </div>
         <div id="modChips" class="mod-chips"></div>
@@ -396,6 +462,7 @@
           <select id="newModCat">
             <option value="lingerie">Lingerie</option>
             <option value="bdsm">BDSM</option>
+            <option value="toys">Toys</option>
           </select>
           <input id="newModInput" placeholder="Add custom modifier..." />
           <button id="addModBtn" class="ctrl-btn" type="button">Add</button>
@@ -534,6 +601,12 @@
         'Spanking / Impact — light-to-firm spanks between strokes',
         'Praise & Commands — receiver asks permission before moving',
         'Feather / Ice Tease — alternate soft touch and firm grip'
+      ],
+      toys: [
+        'Dildo — incorporate during teasing or penetration',
+        'Cock Ring — wear for extra firmness and stamina',
+        'Butt Plug — wear during the round for added fullness',
+        'Masturbator — use for teasing, edging, or guided strokes'
       ]
     };
     const FINALE_MOVES = [
@@ -568,9 +641,50 @@
       po22: `<svg viewBox="0 0 240 116"><rect x="14" y="64" width="104" height="40" rx="7" fill="#a095b8" fill-opacity="0.16" stroke="#a095b8" stroke-opacity="0.3" stroke-width="2"/><line x1="14" y1="106" x2="226" y2="106" stroke="#a095b8" stroke-opacity="0.25" stroke-width="3"/><g class="a-follow"><path d="M48 44 Q40 52 46 58" class="her-arm" style="stroke-width:3.5;opacity:0.7;"/><circle cx="58" cy="46" r="8.5" class="her-fill"/><path d="M68 48 Q98 54 128 52 Q138 54 136 64 Q102 68 68 58 Z" class="her-fill"/><path d="M74 56 L68 66" class="her-arm"/><path d="M130 62 L134 103" class="her-limb"/></g><g class="a-glide-l"><circle cx="168" cy="22" r="8.5" class="him-fill"/><path d="M164 32 Q156 50 150 66 Q158 72 166 68 Q174 50 174 36 Z" class="him-fill"/><path d="M158 68 L166 103" class="him-limb"/><path d="M158 42 L132 56" class="him-arm"/></g></svg>`,
       po23: `<svg viewBox="0 0 240 116"><rect x="52" y="10" width="7" height="96" rx="3" fill="#a095b8" fill-opacity="0.22"/><line x1="20" y1="106" x2="220" y2="106" stroke="#a095b8" stroke-opacity="0.25" stroke-width="3"/><g class="a-follow"><path d="M70 24 Q62 32 66 42" class="her-arm" style="stroke-width:3.5;opacity:0.7;"/><circle cx="78" cy="24" r="8.5" class="her-fill"/><path d="M74 34 Q72 54 78 72 Q88 76 92 68 Q88 52 84 36 Z" class="her-fill"/><path d="M82 72 L82 103" class="her-limb"/><path d="M88 68 L120 68" class="her-limb"/><path d="M84 42 L114 36" class="her-arm"/></g><g class="a-glide-l"><circle cx="122" cy="20" r="8.5" class="him-fill"/><path d="M118 30 Q112 52 110 72 Q120 76 128 70 Q130 50 128 34 Z" class="him-fill"/><path d="M120 72 L126 103" class="him-limb"/><path d="M116 44 L88 62" class="him-arm"/></g></svg>`
     };
+    const CATEGORIES = ['ALL', '♥ FAVS', 'FOR HER', 'FOR HIM', 'MUTUAL', 'POSITIONS'];
+    const VIBE_MAP = {
+      fh2: 'warmup', fh5: 'warmup', fh8: 'warmup', fh9: 'warmup', fh11: 'warmup',
+      hm1: 'warmup', hm4: 'warmup', hm6: 'warmup', hm7: 'warmup', hm8: 'warmup', hm10: 'warmup',
+      mu2: 'warmup', mu3: 'warmup', mu4: 'warmup',
+      fh1: 'spicy', fh3: 'spicy', fh6: 'spicy', fh7: 'spicy', fh10: 'spicy',
+      hm2: 'spicy', hm5: 'spicy', hm9: 'spicy',
+      mu1: 'spicy', mu5: 'spicy',
+      po1: 'spicy', po3: 'spicy', po7: 'spicy', po9: 'spicy', po14: 'spicy', po15: 'spicy', po18: 'spicy',
+      fh12: 'wild', hm3: 'wild', hm11: 'wild', mu6: 'wild',
+      po2: 'wild', po4: 'wild', po5: 'wild', po6: 'wild', po8: 'wild', po10: 'wild',
+      po11: 'wild', po12: 'wild', po13: 'wild', po16: 'wild', po17: 'wild',
+      po19: 'wild', po20: 'wild', po21: 'wild', po22: 'wild', po23: 'wild'
+    };
+    function getMoveVibe(m) { return VIBE_MAP[m.id] || 'spicy'; }
+    const savedMoves = JSON.parse(localStorage.getItem('ah_moves') || 'null');
+    const defaultMoveMap = Object.fromEntries(MOVES.map(m => [m.id, { ...m, enabled: true }]));
+    const REMOVED_MOVE_IDS = new Set(['fh4']);
+    const initialMoves = savedMoves
+      ? [
+          ...savedMoves
+            .filter(sm => !REMOVED_MOVE_IDS.has(sm.id))
+            .map(sm => defaultMoveMap[sm.id] ? { ...defaultMoveMap[sm.id], enabled: sm.enabled } : sm),
+          ...MOVES.filter(dm => !savedMoves.some(sm => sm.id === dm.id)).map(m => ({ ...m, enabled: true }))
+        ]
+      : MOVES.map(m => ({ ...m, enabled: true }));
+    const savedLocations = JSON.parse(localStorage.getItem('ah_locs') || 'null');
+    const initialLocations = savedLocations
+      ? [...new Set([
+          ...savedLocations.flatMap(loc => loc === 'In a Different Room' ? ['Kitchen', 'Bathroom', 'Study'] : [loc]),
+          'Patio'
+        ])]
+      : LOCATIONS;
     const savedMods = JSON.parse(localStorage.getItem('ah_mods') || 'null');
 
     let state = {
+      moves: initialMoves,
+      locations: initialLocations,
+      favorites: JSON.parse(localStorage.getItem('ah_favs') || '[]'),
+      usedIds: new Set(),
+      activeCat: 'ALL',
+      vibe: 'auto',
+      roundNum: 0,
+      lastMoveId: null,
       herScore: 0,
       himScore: 0,
       streak: 0,
@@ -578,11 +692,12 @@
       roundsPlayed: 0,
       twistsCompleted: 0,
       unlocked: JSON.parse(localStorage.getItem('ahs_ach') || '[]'),
-      modifiers: savedMods && savedMods.lingerie && savedMods.bdsm ? savedMods : {
-        lingerie: [...DEFAULT_MODIFIERS.lingerie],
-        bdsm: [...DEFAULT_MODIFIERS.bdsm]
+      modifiers: {
+        lingerie: (savedMods && savedMods.lingerie) ? savedMods.lingerie : [...DEFAULT_MODIFIERS.lingerie],
+        bdsm: (savedMods && savedMods.bdsm) ? savedMods.bdsm : [...DEFAULT_MODIFIERS.bdsm],
+        toys: (savedMods && savedMods.toys) ? savedMods.toys : [...DEFAULT_MODIFIERS.toys]
       },
-      modEnabled: JSON.parse(localStorage.getItem('ah_mod_enabled') || 'null') || { lingerie: false, bdsm: false },
+      modEnabled: { lingerie: false, bdsm: false, toys: false, ...(JSON.parse(localStorage.getItem('ah_mod_enabled') || 'null') || {}) },
       currentModifier: null,
       modOpen: false,
       isFinale: false,
@@ -680,11 +795,25 @@
       btn.className = state.timerRunning ? 'ctrl-btn running' : 'ctrl-btn primary';
     }
 
+    let wakeLock = null;
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => { wakeLock = null; });
+        }
+      } catch (_) {}
+    }
+    function releaseWakeLock() {
+      try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch (_) {}
+    }
+
     function stopTimer() {
       state.timerRunning = false;
       state.timerEndTimestamp = null;
       if (timerInterval) clearInterval(timerInterval);
       timerInterval = null;
+      releaseWakeLock();
       updateTimerUI();
     }
 
@@ -719,7 +848,40 @@
       state.timerEndTimestamp = Date.now() + state.remainingSec * 1000;
       if (timerInterval) clearInterval(timerInterval);
       timerInterval = setInterval(tickTimer, 250);
+      requestWakeLock();
       updateTimerUI();
+    }
+
+    function renderFilters() {
+      const el = document.getElementById('categoryFilters');
+      el.innerHTML = CATEGORIES.map(cat => `
+        <button class="filter-chip ${state.activeCat === cat ? 'active' : ''}" data-cat="${cat}">
+          ${cat === 'ALL' ? 'All Moves' : cat === '♥ FAVS' ? `♥ Favs (${state.favorites.length})` : cat}
+        </button>
+      `).join('');
+      el.querySelectorAll('button').forEach(b => {
+        b.onclick = () => { state.activeCat = b.dataset.cat; renderFilters(); };
+      });
+    }
+
+    function renderFavBtn() {
+      const btn = document.getElementById('favBtn');
+      if (!state.currentMoveId || state.isFinale) {
+        btn.style.display = 'none';
+        return;
+      }
+      const isFav = state.favorites.includes(state.currentMoveId);
+      btn.style.display = 'inline-flex';
+      btn.textContent = isFav ? '♥' : '♡';
+      btn.classList.toggle('active', isFav);
+    }
+
+    function getEffectiveVibe() {
+      if (state.vibe !== 'auto') return state.vibe;
+      const nextRound = state.roundNum + 1;
+      if (nextRound <= 2) return 'warmup';
+      if (nextRound <= 5) return 'spicy';
+      return 'wild';
     }
 
     function renderLocations() {
@@ -727,7 +889,7 @@
       document.getElementById('lockBtn').textContent = state.locationLocked ? 'Lock Spot: On' : 'Lock Spot: Off';
       const pills = document.getElementById('locPills');
       pills.style.display = state.locationLocked ? 'flex' : 'none';
-      pills.innerHTML = LOCATIONS.map(l => `
+      pills.innerHTML = state.locations.map(l => `
         <button class="loc-pill ${state.currentLocation === l ? 'selected' : ''}" data-loc="${l}">${l}</button>
       `).join('');
       pills.querySelectorAll('button').forEach(b => {
@@ -740,11 +902,43 @@
       stopTimer();
       state.isFinale = false;
       document.getElementById('moveCard').classList.remove('finale');
-      const move = MOVES[Math.floor(Math.random() * MOVES.length)];
-      state.currentMove = move;
 
-      if (!state.locationLocked) {
-        state.currentLocation = LOCATIONS[Math.floor(Math.random() * LOCATIONS.length)];
+      let basePool;
+      if (state.activeCat === '♥ FAVS') {
+        basePool = state.moves.filter(m => m.enabled !== false && state.favorites.includes(m.id));
+        if (!basePool.length) { showToast('Tap ♡ on a move to save favorites'); return; }
+      } else {
+        basePool = state.moves.filter(m => m.enabled !== false && (state.activeCat === 'ALL' || m.cat === state.activeCat));
+        if (!basePool.length) basePool = state.moves.filter(m => m.enabled !== false);
+      }
+      if (!basePool.length) return;
+
+      const effVibe = getEffectiveVibe();
+      let pool = basePool;
+      if (effVibe !== 'all' && state.activeCat !== '♥ FAVS') {
+        const vibeFiltered = pool.filter(m => getMoveVibe(m) === effVibe);
+        if (vibeFiltered.length) pool = vibeFiltered;
+      }
+
+      let unplayed = pool.filter(m => !state.usedIds.has(m.id));
+      if (!unplayed.length) {
+        pool.forEach(m => state.usedIds.delete(m.id));
+        unplayed = pool;
+      }
+      pool = unplayed;
+      if (pool.length > 1 && state.lastMoveId) {
+        const noRepeat = pool.filter(m => m.id !== state.lastMoveId);
+        if (noRepeat.length) pool = noRepeat;
+      }
+
+      const move = pool[Math.floor(Math.random() * pool.length)];
+      state.currentMove = move;
+      state.lastMoveId = move.id;
+      state.usedIds.add(move.id);
+      state.roundNum += 1;
+
+      if (!state.locationLocked && state.locations.length) {
+        state.currentLocation = state.locations[Math.floor(Math.random() * state.locations.length)];
         renderLocations();
       }
 
@@ -771,6 +965,7 @@
       state.currentMoveId = move.id;
       state.diagramOpen = false;
       renderPositionDiagram();
+      renderFavBtn();
       state.currentModifier = pickRandomModifier();
       renderModifiers();
       updateTimerUI();
@@ -809,8 +1004,8 @@
       state.hasTwist = false;
       state.twistText = '';
 
-      if (!state.locationLocked) {
-        state.currentLocation = LOCATIONS[Math.floor(Math.random() * LOCATIONS.length)];
+      if (!state.locationLocked && state.locations.length) {
+        state.currentLocation = state.locations[Math.floor(Math.random() * state.locations.length)];
         renderLocations();
       }
 
@@ -822,6 +1017,7 @@
       document.getElementById('moveDesc').textContent = chosen.desc;
       document.getElementById('challengeBox').style.display = 'none';
       renderPositionDiagram();
+      renderFavBtn();
 
       let leaderNote = 'Finale • No Limit';
       if (state.herScore > state.himScore) leaderNote = 'Her Leads • Her Choice';
@@ -842,6 +1038,7 @@
       const pool = [];
       if (state.modEnabled.lingerie) state.modifiers.lingerie.forEach(text => pool.push({ cat: 'lingerie', text }));
       if (state.modEnabled.bdsm) state.modifiers.bdsm.forEach(text => pool.push({ cat: 'bdsm', text }));
+      if (state.modEnabled.toys) state.modifiers.toys.forEach(text => pool.push({ cat: 'toys', text }));
       return pool;
     }
 
@@ -854,12 +1051,14 @@
     function renderMoveModifier() {
       const banner = document.getElementById('moveModBanner');
       if (!state.currentModifier) {
-        banner.classList.remove('show', 'bdsm');
+        banner.classList.remove('show', 'bdsm', 'toys');
         return;
       }
       banner.classList.add('show');
       banner.classList.toggle('bdsm', state.currentModifier.cat === 'bdsm');
-      document.getElementById('moveModTag').textContent = state.currentModifier.cat === 'bdsm' ? 'BDSM MODIFIER' : 'LINGERIE MODIFIER';
+      banner.classList.toggle('toys', state.currentModifier.cat === 'toys');
+      const tagMap = { lingerie: 'LINGERIE MODIFIER', bdsm: 'BDSM MODIFIER', toys: 'TOYS MODIFIER' };
+      document.getElementById('moveModTag').textContent = tagMap[state.currentModifier.cat] || 'MODIFIER';
       document.getElementById('moveModText').textContent = state.currentModifier.text;
     }
 
@@ -871,6 +1070,7 @@
       const activeLabels = [];
       if (state.modEnabled.lingerie) activeLabels.push('Lingerie');
       if (state.modEnabled.bdsm) activeLabels.push('BDSM');
+      if (state.modEnabled.toys) activeLabels.push('Toys');
       const summary = document.getElementById('modSummaryBadge');
       summary.textContent = activeLabels.length ? activeLabels.join(' + ') : 'Off';
       summary.classList.toggle('active', activeLabels.length > 0);
@@ -883,24 +1083,30 @@
       bdsmBtn.textContent = `BDSM: ${state.modEnabled.bdsm ? 'On' : 'Off'}`;
       bdsmBtn.classList.toggle('active-bdsm', state.modEnabled.bdsm);
 
+      const toysBtn = document.getElementById('toggleToysBtn');
+      toysBtn.textContent = `Toys: ${state.modEnabled.toys ? 'On' : 'Off'}`;
+      toysBtn.classList.toggle('active-toys', state.modEnabled.toys);
+
       const chipsEl = document.getElementById('modChips');
       chipsEl.innerHTML = '';
       const items = [
         ...(state.modEnabled.lingerie ? state.modifiers.lingerie.map(text => ({ cat: 'lingerie', text })) : []),
-        ...(state.modEnabled.bdsm ? state.modifiers.bdsm.map(text => ({ cat: 'bdsm', text })) : [])
+        ...(state.modEnabled.bdsm ? state.modifiers.bdsm.map(text => ({ cat: 'bdsm', text })) : []),
+        ...(state.modEnabled.toys ? state.modifiers.toys.map(text => ({ cat: 'toys', text })) : [])
       ];
 
       if (!items.length) {
         const hint = document.createElement('div');
         hint.style.cssText = 'font-size:0.78rem; color:var(--muted);';
-        hint.textContent = 'Turn on Lingerie or BDSM above to auto-add a modifier each round, or tap one to apply it now.';
+        hint.textContent = 'Turn on Lingerie, BDSM, or Toys above to auto-add a modifier each round, or tap one to apply it now.';
         chipsEl.appendChild(hint);
       } else {
+        const prefixMap = { lingerie: 'Lingerie', bdsm: 'BDSM', toys: 'Toys' };
         items.forEach(item => {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'mod-chip' + (state.currentModifier && state.currentModifier.cat === item.cat && state.currentModifier.text === item.text ? ' selected' : '');
-          btn.textContent = `${item.cat === 'bdsm' ? 'BDSM' : 'Lingerie'}: ${item.text}`;
+          btn.textContent = `${prefixMap[item.cat] || 'Mod'}: ${item.text}`;
           btn.onclick = () => {
             if (state.currentModifier && state.currentModifier.cat === item.cat && state.currentModifier.text === item.text) {
               state.currentModifier = null;
@@ -941,6 +1147,28 @@
 
     document.getElementById('spinBtn').onclick = spinRound;
     document.getElementById('finaleBtn').onclick = spinFinale;
+    document.getElementById('favBtn').onclick = () => {
+      if (!state.currentMoveId) return;
+      const idx = state.favorites.indexOf(state.currentMoveId);
+      if (idx >= 0) state.favorites.splice(idx, 1);
+      else state.favorites.push(state.currentMoveId);
+      localStorage.setItem('ah_favs', JSON.stringify(state.favorites));
+      renderFavBtn();
+      renderFilters();
+    };
+    document.querySelectorAll('#vibeRow button').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#vibeRow button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.vibe = btn.dataset.vibe;
+      };
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && state.timerRunning) {
+        tickTimer();
+        requestWakeLock();
+      }
+    });
     document.getElementById('toggleDiagramBtn').onclick = () => {
       state.diagramOpen = !state.diagramOpen;
       renderPositionDiagram();
@@ -969,10 +1197,19 @@
       saveModifiers();
       renderModifiers();
     };
+    document.getElementById('toggleToysBtn').onclick = () => {
+      state.modEnabled.toys = !state.modEnabled.toys;
+      if (!state.modEnabled.toys && state.currentModifier && state.currentModifier.cat === 'toys') {
+        state.currentModifier = null;
+      }
+      saveModifiers();
+      renderModifiers();
+    };
     document.getElementById('rollModBtn').onclick = () => {
-      if (!state.modEnabled.lingerie && !state.modEnabled.bdsm) {
+      if (!state.modEnabled.lingerie && !state.modEnabled.bdsm && !state.modEnabled.toys) {
         state.modEnabled.lingerie = true;
         state.modEnabled.bdsm = true;
+        state.modEnabled.toys = true;
         saveModifiers();
       }
       state.currentModifier = pickRandomModifier();
@@ -1061,6 +1298,7 @@
       document.getElementById('summaryModal').classList.remove('open');
     };
 
+    renderFilters();
     renderLocations();
     renderModifiers();
     updateTimerUI();
