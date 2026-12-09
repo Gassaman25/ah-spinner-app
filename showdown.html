@@ -103,6 +103,25 @@
       border-radius: 999px; padding: 2px 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
     }
     .fav-btn.active { background: rgba(225,29,72,0.2); border-color: var(--accent); color: #fb7185; }
+    .flow-bar {
+      display: none; background: var(--surface); border: 1px solid rgba(245,158,11,0.45);
+      border-radius: 14px; padding: 10px 12px; flex-direction: column; gap: 8px;
+    }
+    .flow-bar.active { display: flex; }
+    .flow-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.78rem; font-weight: 800; color: #fcd34d; }
+    .flow-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    .flow-step {
+      text-align: center; font-size: 0.65rem; font-weight: 700; padding: 4px 2px; border-radius: 8px;
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+    }
+    .flow-step.done { background: rgba(16,185,129,0.18); border-color: var(--ok); color: #6ee7b7; }
+    .flow-step.current { background: rgba(245,158,11,0.22); border-color: var(--gold); color: #fde68a; }
+    .swap-btn {
+      margin-top: 5px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 999px; padding: 3px 8px; font-size: 0.68rem; font-weight: 700; cursor: pointer;
+    }
+    .swap-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .player-name { cursor: pointer; }
     .move-card { min-height: 210px; display: flex; flex-direction: column; justify-content: space-between; transition: opacity 0.18s; }
     .move-card.animating { opacity: 0.25; }
     .badge {
@@ -330,10 +349,11 @@
       <div class="brand">
         <h1>After Hours: Showdown</h1>
       </div>
-      <div style="display:flex; gap:6px;">
-        <button id="achBtn" class="pill-btn">🏆 Badges</button>
+      <div style="display:flex; gap:5px; align-items:center;">
+        <button id="achBtn" class="pill-btn">🏆</button>
         <button id="scorePanelBtn" class="pill-btn">Score</button>
         <button id="endSessionBtn" class="pill-btn" style="border-color:#e11d48; color:#fda4af;">End</button>
+        <button id="instantLockBtn" class="pill-btn" title="Lock App" style="padding:6px 8px;">🔒</button>
       </div>
     </header>
 
@@ -344,8 +364,9 @@
 
     <div class="scoreboard">
       <div class="player-box">
-        <div id="herLabel" class="player-name" style="color:var(--her);">Her</div>
+        <div id="herLabel" class="player-name" style="color:var(--her);" title="Tap to edit names">Her ✎</div>
         <div id="herScore" class="player-score">0</div>
+        <button id="herSwapBtn" class="swap-btn" type="button" title="Swap move without breaking streak">🔄 Swap (2)</button>
       </div>
       <div class="streak-pill">
         <div style="font-size:0.68rem; font-weight:800; text-transform:uppercase;">Streak</div>
@@ -353,8 +374,9 @@
         <div id="streakBonus" style="font-size:0.68rem;">+0 pts</div>
       </div>
       <div class="player-box">
-        <div id="himLabel" class="player-name" style="color:var(--him);">Him</div>
+        <div id="himLabel" class="player-name" style="color:var(--him);" title="Tap to edit names">Him ✎</div>
         <div id="himScore" class="player-score">0</div>
+        <button id="himSwapBtn" class="swap-btn" type="button" title="Swap move without breaking streak">🔄 Swap (2)</button>
       </div>
     </div>
 
@@ -370,11 +392,20 @@
 
     <div class="vibe-row" id="vibeRow">
       <span class="vibe-label">Vibe:</span>
-      <button class="vibe-chip active" type="button" data-vibe="auto">Auto-Escalate</button>
+      <button class="vibe-chip active" type="button" data-vibe="auto">Auto</button>
       <button class="vibe-chip" type="button" data-vibe="warmup">Warm-Up</button>
       <button class="vibe-chip" type="button" data-vibe="spicy">Spicy</button>
       <button class="vibe-chip" type="button" data-vibe="wild">Wild</button>
       <button class="vibe-chip" type="button" data-vibe="all">Any</button>
+      <button id="planFlowBtn" class="vibe-chip" type="button" style="border-color:rgba(245,158,11,0.5); color:#fcd34d;">✨ Plan Tonight</button>
+    </div>
+
+    <div id="flowBar" class="flow-bar">
+      <div class="flow-head">
+        <span id="flowTitle">✨ Tonight's Flow — Round 1 of 5</span>
+        <button id="exitFlowBtn" class="pill-btn" type="button" style="padding:3px 9px; font-size:0.72rem;">Exit ×</button>
+      </div>
+      <div id="flowSteps" class="flow-steps"></div>
     </div>
 
     <div id="moveCard" class="card move-card">
@@ -394,8 +425,8 @@
             <div id="diagramSvg" class="diagram-svg"></div>
             <div class="diagram-meta-row">
               <div class="diagram-legend" style="margin-top:0;">
-                <span><i style="background:#ec4899;"></i>Her</span>
-                <span><i style="background:#38bdf8;"></i>Him</span>
+                <span><i style="background:#ec4899;"></i><span id="legHer">Her</span></span>
+                <span><i style="background:#38bdf8;"></i><span id="legHim">Him</span></span>
               </div>
               <button id="pauseDiagBtn" class="pill-btn" type="button" style="padding:3px 9px; font-size:0.72rem;">Pause</button>
             </div>
@@ -507,6 +538,21 @@
       <div style="display:flex; gap:8px; margin-top:14px;">
         <button id="newSessionBtn" class="spin-btn" style="padding:11px;">Reset Scores</button>
         <button id="closeSummaryBtn" class="pill-btn" style="padding:11px 16px;">Keep Playing</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Nicknames Modal -->
+  <div id="namesModal" class="modal-backdrop">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">Custom Nicknames</h3>
+        <button id="closeNamesBtn" class="pill-btn">Cancel</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <input id="herNameInput" placeholder="Her nickname (default: Her)" style="background:var(--surface-2); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:10px 12px; font-size:0.9rem;" />
+        <input id="himNameInput" placeholder="Him nickname (default: Him)" style="background:var(--surface-2); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:10px 12px; font-size:0.9rem;" />
+        <button id="saveNamesBtn" class="spin-btn" style="padding:11px;">Save Nicknames</button>
       </div>
     </div>
   </div>
@@ -676,10 +722,17 @@
       : LOCATIONS;
     const savedMods = JSON.parse(localStorage.getItem('ah_mods') || 'null');
 
+    const savedNames = JSON.parse(localStorage.getItem('ah_names') || 'null');
+
     let state = {
       moves: initialMoves,
       locations: initialLocations,
       favorites: JSON.parse(localStorage.getItem('ah_favs') || '[]'),
+      names: { her: (savedNames && savedNames.her) || 'Her', him: (savedNames && savedNames.him) || 'Him' },
+      herSwaps: 2,
+      himSwaps: 2,
+      flow: null,
+      warned10: false,
       usedIds: new Set(),
       activeCat: 'ALL',
       vibe: 'auto',
@@ -760,6 +813,22 @@
       });
     }
 
+    function playWarningBeep() {
+      if (navigator.vibrate) { try { navigator.vibrate(120); } catch (_) {} }
+      if (state.soundType === 'mute') return;
+      unlockAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(440, now);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.38);
+    }
+
     function calcRoundPoints() {
       const base = 100;
       const streakPts = state.streak * 25;
@@ -773,7 +842,9 @@
       document.getElementById('streakVal').textContent = `${state.streak}x`;
       document.getElementById('streakBonus').textContent = `+${state.streak * 25} pts`;
       const pts = calcRoundPoints();
-      document.getElementById('roundPtsBadge').textContent = `Worth: ${pts.total} pts`;
+      if (!state.isFinale) {
+        document.getElementById('roundPtsBadge').textContent = `Worth: ${pts.total} pts`;
+      }
     }
 
     function formatTime(sec) {
@@ -821,8 +892,8 @@
       const pts = calcRoundPoints();
       document.getElementById('awardBreakdown').textContent =
         `Base ${pts.base} + Streak ${pts.streakPts}${pts.mult > 1 ? ' × 2x Twist' : ''} = ${pts.total} pts`;
-      document.getElementById('awardHerBtn').textContent = `Her (+${pts.total})`;
-      document.getElementById('awardHimBtn').textContent = `Him (+${pts.total})`;
+      document.getElementById('awardHerBtn').textContent = `${state.names.her} (+${pts.total})`;
+      document.getElementById('awardHimBtn').textContent = `${state.names.him} (+${pts.total})`;
       document.getElementById('awardBothBtn').textContent = `Split (+${Math.round(pts.total / 2)} each)`;
       document.getElementById('awardModal').classList.add('open');
     }
@@ -830,6 +901,10 @@
     function tickTimer() {
       if (!state.timerRunning || !state.timerEndTimestamp) return;
       const diff = (state.timerEndTimestamp - Date.now()) / 1000;
+      if (diff <= 10 && diff > 0 && !state.warned10) {
+        state.warned10 = true;
+        playWarningBeep();
+      }
       if (diff <= 0) {
         state.remainingSec = 0;
         stopTimer();
@@ -844,6 +919,7 @@
     function startTimer() {
       unlockAudio();
       if (state.remainingSec <= 0) state.remainingSec = state.durationSec;
+      if (state.remainingSec > 10) state.warned10 = false;
       state.timerRunning = true;
       state.timerEndTimestamp = Date.now() + state.remainingSec * 1000;
       if (timerInterval) clearInterval(timerInterval);
@@ -852,11 +928,170 @@
       updateTimerUI();
     }
 
+    function catLabel(cat) {
+      if (cat === 'FOR HER') return `For ${state.names.her}`;
+      if (cat === 'FOR HIM') return `For ${state.names.him}`;
+      if (cat === 'ALL') return 'All Moves';
+      if (cat === '♥ FAVS') return `♥ Favs (${state.favorites.length})`;
+      return cat;
+    }
+
+    function applyNames() {
+      document.getElementById('herLabel').textContent = `${state.names.her} ✎`;
+      document.getElementById('himLabel').textContent = `${state.names.him} ✎`;
+      const legHer = document.getElementById('legHer');
+      const legHim = document.getElementById('legHim');
+      if (legHer) legHer.textContent = state.names.her;
+      if (legHim) legHim.textContent = state.names.him;
+      renderFilters();
+    }
+
+    function renderSwaps() {
+      const hBtn = document.getElementById('herSwapBtn');
+      const mBtn = document.getElementById('himSwapBtn');
+      hBtn.textContent = `🔄 Swap (${state.herSwaps})`;
+      mBtn.textContent = `🔄 Swap (${state.himSwaps})`;
+      hBtn.disabled = state.herSwaps <= 0;
+      mBtn.disabled = state.himSwaps <= 0;
+    }
+
+    function useSwap(who) {
+      if (who === 'her') {
+        if (state.herSwaps <= 0) return;
+        state.herSwaps -= 1;
+        showToast(`${state.names.her} used a Swap — streak kept!`);
+      } else {
+        if (state.himSwaps <= 0) return;
+        state.himSwaps -= 1;
+        showToast(`${state.names.him} used a Swap — streak kept!`);
+      }
+      renderSwaps();
+      spinRound(true);
+    }
+
+    function renderFlow() {
+      const bar = document.getElementById('flowBar');
+      const spinBtn = document.getElementById('spinBtn');
+      if (!state.flow) {
+        bar.classList.remove('active');
+        spinBtn.textContent = 'Spin Next Round';
+        return;
+      }
+      bar.classList.add('active');
+      const labels = ['1 Warm-Up', '2 Spicy', '3 Spicy', '4 Wild', '5 Finale'];
+      document.getElementById('flowTitle').textContent = `✨ Tonight's Flow — Step ${state.flow.idx + 1} of 5`;
+      document.getElementById('flowSteps').innerHTML = labels.map((lbl, i) => `
+        <div class="flow-step ${i < state.flow.idx ? 'done' : i === state.flow.idx ? 'current' : ''}">${lbl}</div>
+      `).join('');
+      spinBtn.textContent = state.flow.idx < 4
+        ? `Next in Flow (${state.flow.idx + 2}/5)`
+        : 'Finish Flow & New Plan';
+    }
+
+    function showChosenRound(move) {
+      state.isFinale = false;
+      state.currentMove = move;
+      state.currentMoveId = move.id;
+      state.diagramOpen = false;
+      state.warned10 = false;
+      document.getElementById('moveCard').classList.remove('finale');
+
+      state.hasTwist = Math.random() < 0.45;
+      state.twistText = state.hasTwist ? CHALLENGES[Math.floor(Math.random() * CHALLENGES.length)] : '';
+
+      const badge = document.getElementById('moveBadge');
+      badge.textContent = move.cat === 'FOR HER' ? `FOR ${state.names.her.toUpperCase()}` : move.cat === 'FOR HIM' ? `FOR ${state.names.him.toUpperCase()}` : move.cat;
+      badge.className = 'badge' + (move.cat === 'FOR HIM' ? ' him' : move.cat === 'MUTUAL' ? ' mutual' : move.cat === 'POSITIONS' ? ' pos' : '');
+      document.getElementById('moveTitle').textContent = move.title;
+      document.getElementById('moveDesc').textContent = move.desc;
+
+      const cBox = document.getElementById('challengeBox');
+      if (state.hasTwist) {
+        cBox.style.display = 'flex';
+        document.getElementById('challengeText').textContent = state.twistText;
+      } else {
+        cBox.style.display = 'none';
+      }
+
+      state.durationSec = (Math.floor(Math.random() * 7) + 3) * 30;
+      state.remainingSec = state.durationSec;
+      renderPositionDiagram();
+      renderFavBtn();
+      state.currentModifier = pickRandomModifier();
+      renderModifiers();
+      updateTimerUI();
+      updateScoreUI();
+    }
+
+    function startFlow() {
+      const enabled = state.moves.filter(m => m.enabled !== false);
+      if (!enabled.length) return;
+      const picked = new Set();
+      const pick = (vibe, catOnly) => {
+        let p = enabled.filter(m => !picked.has(m.id) && (!catOnly || m.cat === catOnly) && (!vibe || getMoveVibe(m) === vibe));
+        if (!p.length) p = enabled.filter(m => !picked.has(m.id));
+        if (!p.length) p = enabled;
+        const m = p[Math.floor(Math.random() * p.length)];
+        picked.add(m.id);
+        return m;
+      };
+      const fin = FINALE_MOVES[Math.floor(Math.random() * FINALE_MOVES.length)];
+      state.flow = {
+        idx: 0,
+        steps: [
+          { type: 'move', label: 'Warm-Up', move: pick('warmup') },
+          { type: 'move', label: 'Spicy', move: pick('spicy') },
+          { type: 'move', label: 'Spicy', move: pick('spicy') },
+          { type: 'move', label: 'Wild', move: pick('wild', 'POSITIONS') },
+          { type: 'finale', label: 'Finale', finale: fin }
+        ]
+      };
+      applyFlowStep(0);
+    }
+
+    function applyFlowStep(idx) {
+      if (!state.flow) return;
+      state.flow.idx = idx;
+      const step = state.flow.steps[idx];
+      unlockAudio();
+      stopTimer();
+      if (!state.locationLocked && state.locations.length) {
+        state.currentLocation = state.locations[Math.floor(Math.random() * state.locations.length)];
+        renderLocations();
+      }
+      if (step.type === 'finale') {
+        state.isFinale = true;
+        state.currentMoveId = null;
+        state.diagramOpen = false;
+        state.hasTwist = false;
+        state.twistText = '';
+        document.getElementById('moveCard').classList.add('finale');
+        const badge = document.getElementById('moveBadge');
+        badge.textContent = '✨ FINALE';
+        badge.className = 'badge finale';
+        document.getElementById('moveTitle').textContent = step.finale.title;
+        document.getElementById('moveDesc').textContent = step.finale.desc;
+        document.getElementById('challengeBox').style.display = 'none';
+        renderPositionDiagram();
+        renderFavBtn();
+        let leaderNote = 'Flow 5/5 • No Limit';
+        if (state.herScore > state.himScore) leaderNote = `${state.names.her} Leads • Finale`;
+        else if (state.himScore > state.herScore) leaderNote = `${state.names.him} Leads • Finale`;
+        document.getElementById('roundPtsBadge').textContent = leaderNote;
+        state.currentModifier = pickRandomModifier();
+        renderModifiers();
+        updateTimerUI();
+      } else {
+        showChosenRound(step.move);
+      }
+      renderFlow();
+    }
+
     function renderFilters() {
       const el = document.getElementById('categoryFilters');
       el.innerHTML = CATEGORIES.map(cat => `
         <button class="filter-chip ${state.activeCat === cat ? 'active' : ''}" data-cat="${cat}">
-          ${cat === 'ALL' ? 'All Moves' : cat === '♥ FAVS' ? `♥ Favs (${state.favorites.length})` : cat}
+          ${catLabel(cat)}
         </button>
       `).join('');
       el.querySelectorAll('button').forEach(b => {
@@ -897,7 +1132,12 @@
       });
     }
 
-    function spinRound() {
+    function spinRound(isSwap = false) {
+      if (!isSwap && state.flow) {
+        if (state.flow.idx < 4) { applyFlowStep(state.flow.idx + 1); return; }
+        state.flow = null;
+        renderFlow();
+      }
       unlockAudio();
       stopTimer();
       state.isFinale = false;
@@ -932,44 +1172,16 @@
       }
 
       const move = pool[Math.floor(Math.random() * pool.length)];
-      state.currentMove = move;
       state.lastMoveId = move.id;
       state.usedIds.add(move.id);
-      state.roundNum += 1;
+      if (!isSwap) state.roundNum += 1;
 
       if (!state.locationLocked && state.locations.length) {
         state.currentLocation = state.locations[Math.floor(Math.random() * state.locations.length)];
         renderLocations();
       }
 
-      // ~45% chance of a 2x bonus twist
-      state.hasTwist = Math.random() < 0.45;
-      state.twistText = state.hasTwist ? CHALLENGES[Math.floor(Math.random() * CHALLENGES.length)] : '';
-
-      const badge = document.getElementById('moveBadge');
-      badge.textContent = move.cat;
-      badge.className = 'badge' + (move.cat === 'FOR HIM' ? ' him' : move.cat === 'MUTUAL' ? ' mutual' : move.cat === 'POSITIONS' ? ' pos' : '');
-      document.getElementById('moveTitle').textContent = move.title;
-      document.getElementById('moveDesc').textContent = move.desc;
-
-      const cBox = document.getElementById('challengeBox');
-      if (state.hasTwist) {
-        cBox.style.display = 'flex';
-        document.getElementById('challengeText').textContent = state.twistText;
-      } else {
-        cBox.style.display = 'none';
-      }
-
-      state.durationSec = (Math.floor(Math.random() * 7) + 3) * 30; // 90–270s
-      state.remainingSec = state.durationSec;
-      state.currentMoveId = move.id;
-      state.diagramOpen = false;
-      renderPositionDiagram();
-      renderFavBtn();
-      state.currentModifier = pickRandomModifier();
-      renderModifiers();
-      updateTimerUI();
-      updateScoreUI();
+      showChosenRound(move);
     }
 
     function renderPositionDiagram() {
@@ -1020,8 +1232,8 @@
       renderFavBtn();
 
       let leaderNote = 'Finale • No Limit';
-      if (state.herScore > state.himScore) leaderNote = 'Her Leads • Her Choice';
-      else if (state.himScore > state.herScore) leaderNote = 'Him Leads • His Choice';
+      if (state.herScore > state.himScore) leaderNote = `${state.names.her} Leads • Finale`;
+      else if (state.himScore > state.herScore) leaderNote = `${state.names.him} Leads • Finale`;
       document.getElementById('roundPtsBadge').textContent = leaderNote;
 
       state.currentModifier = pickRandomModifier();
@@ -1145,7 +1357,7 @@
       updateScoreUI();
     }
 
-    document.getElementById('spinBtn').onclick = spinRound;
+    document.getElementById('spinBtn').onclick = () => spinRound(false);
     document.getElementById('finaleBtn').onclick = spinFinale;
     document.getElementById('favBtn').onclick = () => {
       if (!state.currentMoveId) return;
@@ -1156,13 +1368,40 @@
       renderFavBtn();
       renderFilters();
     };
-    document.querySelectorAll('#vibeRow button').forEach(btn => {
+    document.querySelectorAll('#vibeRow button[data-vibe]').forEach(btn => {
       btn.onclick = () => {
-        document.querySelectorAll('#vibeRow button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('#vibeRow button[data-vibe]').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         state.vibe = btn.dataset.vibe;
       };
     });
+    document.getElementById('planFlowBtn').onclick = startFlow;
+    document.getElementById('exitFlowBtn').onclick = () => {
+      state.flow = null;
+      renderFlow();
+    };
+    document.getElementById('instantLockBtn').onclick = () => {
+      if (window.lockApp) window.lockApp();
+    };
+    document.getElementById('herSwapBtn').onclick = () => useSwap('her');
+    document.getElementById('himSwapBtn').onclick = () => useSwap('him');
+    const openNamesModal = () => {
+      document.getElementById('herNameInput').value = state.names.her;
+      document.getElementById('himNameInput').value = state.names.him;
+      document.getElementById('namesModal').classList.add('open');
+    };
+    document.getElementById('herLabel').onclick = openNamesModal;
+    document.getElementById('himLabel').onclick = openNamesModal;
+    document.getElementById('closeNamesBtn').onclick = () => document.getElementById('namesModal').classList.remove('open');
+    document.getElementById('saveNamesBtn').onclick = () => {
+      const her = document.getElementById('herNameInput').value.trim() || 'Her';
+      const him = document.getElementById('himNameInput').value.trim() || 'Him';
+      state.names = { her, him };
+      localStorage.setItem('ah_names', JSON.stringify(state.names));
+      applyNames();
+      document.getElementById('namesModal').classList.remove('open');
+      showToast(`Names updated: ${her} & ${him}`);
+    };
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && state.timerRunning) {
         tickTimer();
@@ -1278,10 +1517,10 @@
 
     document.getElementById('endSessionBtn').onclick = () => {
       let winner = "It's a Tie!";
-      if (state.herScore > state.himScore) winner = 'Her Wins the Night!';
-      if (state.himScore > state.herScore) winner = 'Him Wins the Night!';
+      if (state.herScore > state.himScore) winner = `${state.names.her} Wins the Night!`;
+      if (state.himScore > state.herScore) winner = `${state.names.him} Wins the Night!`;
       document.getElementById('winnerTitle').textContent = winner;
-      document.getElementById('winnerSubtitle').textContent = `Final Score — Her: ${state.herScore} | Him: ${state.himScore}`;
+      document.getElementById('winnerSubtitle').textContent = `Final Score — ${state.names.her}: ${state.herScore} | ${state.names.him}: ${state.himScore}`;
       document.getElementById('summaryStats').innerHTML = `
         <div>• Rounds Completed: <strong>${state.roundsPlayed}</strong></div>
         <div>• Best Streak: <strong>${state.bestStreak}x</strong></div>
@@ -1294,11 +1533,14 @@
     document.getElementById('newSessionBtn').onclick = () => {
       state.herScore = 0; state.himScore = 0; state.streak = 0;
       state.bestStreak = 0; state.roundsPlayed = 0; state.twistsCompleted = 0;
+      state.herSwaps = 2; state.himSwaps = 2;
+      renderSwaps();
       updateScoreUI();
       document.getElementById('summaryModal').classList.remove('open');
     };
 
-    renderFilters();
+    applyNames();
+    renderSwaps();
     renderLocations();
     renderModifiers();
     updateTimerUI();
@@ -1319,11 +1561,6 @@
           h = Math.imul(h, 16777619);
         }
         return h >>> 0;
-      }
-
-      if (sessionStorage.getItem('ah_unlocked') === '1') {
-        gate.classList.add('unlocked');
-        return;
       }
 
       function syncDots() {
@@ -1361,6 +1598,18 @@
         else if (e.key === 'Backspace') handleKey('del');
         else if (e.key === 'Escape') handleKey('clr');
       });
+
+      window.lockApp = () => {
+        sessionStorage.removeItem('ah_unlocked');
+        entry = '';
+        errEl.textContent = '';
+        syncDots();
+        gate.classList.remove('unlocked');
+      };
+
+      if (sessionStorage.getItem('ah_unlocked') === '1') {
+        gate.classList.add('unlocked');
+      }
     })();
   </script>
 </body>

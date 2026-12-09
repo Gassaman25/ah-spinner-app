@@ -105,6 +105,26 @@
       border-radius: 999px; padding: 3px 9px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
     }
     .fav-btn.active { background: rgba(225,29,72,0.2); border-color: var(--accent); color: #fb7185; }
+    .vibe-chip.twist-on { background: rgba(245,158,11,0.2); border-color: var(--pos); color: #fde68a; }
+    .flow-bar {
+      display: none; background: var(--surface); border: 1px solid rgba(245,158,11,0.45);
+      border-radius: 14px; padding: 10px 12px; flex-direction: column; gap: 8px;
+    }
+    .flow-bar.active { display: flex; }
+    .flow-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.78rem; font-weight: 800; color: #fcd34d; }
+    .flow-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    .flow-step {
+      text-align: center; font-size: 0.65rem; font-weight: 700; padding: 4px 2px; border-radius: 8px;
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+    }
+    .flow-step.done { background: rgba(16,185,129,0.18); border-color: var(--ok); color: #6ee7b7; }
+    .flow-step.current { background: rgba(245,158,11,0.22); border-color: var(--pos); color: #fde68a; }
+    .twist-banner {
+      display: none; margin-top: 10px; padding: 9px 12px; border-radius: 12px;
+      background: linear-gradient(135deg, rgba(245,158,11,0.16), rgba(225,29,72,0.14));
+      border: 1px solid rgba(245,158,11,0.45); align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .twist-banner.show { display: flex; }
     .move-card {
       min-height: 215px; display: flex; flex-direction: column; justify-content: space-between;
       transition: opacity 0.18s ease, transform 0.18s ease;
@@ -348,9 +368,10 @@
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
         <h1>After Hours</h1>
       </div>
-      <div style="display:flex; gap:6px;">
+      <div style="display:flex; gap:6px; align-items:center;">
         <button id="balanceToggle" class="pill-btn active" title="Alternate turns between Him & Her">Turn-Balance: On</button>
         <button id="openDeckBtn" class="pill-btn">Deck & Rooms</button>
+        <button id="instantLockBtn" class="pill-btn" title="Lock App" style="padding:7px 9px;">🔒</button>
       </div>
     </header>
 
@@ -374,11 +395,21 @@
 
     <div class="vibe-row" id="vibeRow">
       <span class="vibe-label">Vibe:</span>
-      <button class="vibe-chip active" type="button" data-vibe="auto">Auto-Escalate</button>
+      <button class="vibe-chip active" type="button" data-vibe="auto">Auto</button>
       <button class="vibe-chip" type="button" data-vibe="warmup">Warm-Up</button>
       <button class="vibe-chip" type="button" data-vibe="spicy">Spicy</button>
       <button class="vibe-chip" type="button" data-vibe="wild">Wild</button>
       <button class="vibe-chip" type="button" data-vibe="all">Any</button>
+      <button id="twistToggleBtn" class="vibe-chip" type="button">🎲 Twists: Off</button>
+      <button id="planFlowBtn" class="vibe-chip" type="button" style="border-color:rgba(245,158,11,0.5); color:#fcd34d;">✨ Plan Tonight</button>
+    </div>
+
+    <div id="flowBar" class="flow-bar">
+      <div class="flow-head">
+        <span id="flowTitle">✨ Tonight's Flow — Round 1 of 5</span>
+        <button id="exitFlowBtn" class="preset-btn" type="button">Exit ×</button>
+      </div>
+      <div id="flowSteps" class="flow-steps"></div>
     </div>
 
     <div id="moveCard" class="card move-card">
@@ -398,13 +429,20 @@
             <div id="diagramSvg" class="diagram-svg"></div>
             <div class="diagram-meta-row">
               <div class="diagram-legend" style="margin-top:0;">
-                <span><i style="background:#ec4899;"></i>Her</span>
-                <span><i style="background:#38bdf8;"></i>Him</span>
+                <span><i style="background:#ec4899;"></i><em id="legHer" style="font-style:normal;">Her</em></span>
+                <span><i style="background:#38bdf8;"></i><em id="legHim" style="font-style:normal;">Him</em></span>
               </div>
               <button id="pauseDiagBtn" class="preset-btn" type="button">Pause</button>
             </div>
           </div>
         </div>
+      </div>
+      <div id="wildcardBanner" class="twist-banner">
+        <div>
+          <div style="font-size:0.68rem; font-weight:800; color:#fcd34d; text-transform:uppercase; letter-spacing:0.6px;">🎲 Wildcard Twist</div>
+          <div id="wildcardText" style="font-size:0.85rem; font-weight:700; margin-top:2px;"></div>
+        </div>
+        <button id="clearWildcardBtn" class="preset-btn" type="button" title="Clear twist">×</button>
       </div>
       <div id="moveModBanner" class="mod-banner">
         <div>
@@ -491,6 +529,14 @@
       <div class="modal-head">
         <h3 style="margin:0;">Manage Deck & Rooms</h3>
         <button id="closeDeckBtn" class="pill-btn">Done</button>
+      </div>
+      <div class="form-row">
+        <strong style="font-size:0.85rem;">Custom Nicknames</strong>
+        <div style="display:flex; gap:6px;">
+          <input id="herNameInput" placeholder="Her name (default: Her)" />
+          <input id="himNameInput" placeholder="Him name (default: Him)" />
+          <button id="saveNamesBtn" class="ctrl-btn">Save</button>
+        </div>
       </div>
       <div class="form-row">
         <strong style="font-size:0.85rem;">Add Custom Move</strong>
@@ -664,15 +710,30 @@
           ...DEFAULT_MOVES.filter(dm => !savedMoves.some(sm => sm.id === dm.id))
         ]
       : DEFAULT_MOVES;
+    const WILDCARDS = [
+      'Eyes closed for the entire round',
+      'Whisper what you want next in their ear',
+      'Slow-motion only for the first 30 seconds',
+      'No talking — eye contact and breathing only',
+      'Switch who is in control halfway through',
+      'Lights dimmed or off for this round',
+      'Receiver keeps hands above head or gripping sheets'
+    ];
+    const savedNames = JSON.parse(localStorage.getItem('ah_names') || 'null');
     const savedMods = JSON.parse(localStorage.getItem('ah_mods') || 'null');
 
     let state = {
       moves: initialMoves,
       locations: initialLocations,
+      names: { her: (savedNames && savedNames.her) || 'Her', him: (savedNames && savedNames.him) || 'Him' },
       favorites: JSON.parse(localStorage.getItem('ah_favs') || '[]'),
       usedIds: new Set(),
       vibe: 'auto',
       roundNum: 0,
+      twistsEnabled: localStorage.getItem('ah_twists') === '1',
+      currentWildcard: '',
+      flow: null,
+      warned10: false,
       modifiers: {
         lingerie: (savedMods && savedMods.lingerie) ? savedMods.lingerie : [...DEFAULT_MODIFIERS.lingerie],
         bdsm: (savedMods && savedMods.bdsm) ? savedMods.bdsm : [...DEFAULT_MODIFIERS.bdsm],
@@ -818,9 +879,30 @@
       updateTimerUI();
     }
 
+    function playWarningBeep() {
+      try { if (navigator.vibrate) navigator.vibrate(120); } catch (_) {}
+      if (state.soundType === 'mute') return;
+      unlockAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.38);
+    }
+
     function tickTimer() {
       if (!state.timerRunning || !state.timerEndTimestamp) return;
       const diff = (state.timerEndTimestamp - Date.now()) / 1000;
+      if (diff <= 10 && diff > 0 && !state.warned10) {
+        state.warned10 = true;
+        playWarningBeep();
+      }
       if (diff <= 0) {
         state.remainingSec = 0;
         stopTimer();
@@ -836,6 +918,7 @@
       unlockAudio();
       document.getElementById('alarmBanner').classList.remove('show');
       if (state.remainingSec <= 0) state.remainingSec = state.durationSec;
+      if (state.remainingSec > 10) state.warned10 = false;
       state.timerRunning = true;
       state.timerEndTimestamp = Date.now() + state.remainingSec * 1000;
       if (timerInterval) clearInterval(timerInterval);
@@ -844,16 +927,150 @@
       updateTimerUI();
     }
 
+    function catLabel(cat) {
+      if (cat === 'FOR HER') return `For ${state.names.her}`;
+      if (cat === 'FOR HIM') return `For ${state.names.him}`;
+      if (cat === 'ALL') return 'All Moves';
+      if (cat === '♥ FAVS') return `♥ Favs (${state.favorites.length})`;
+      return cat;
+    }
+
+    function applyNames() {
+      const legHer = document.getElementById('legHer');
+      const legHim = document.getElementById('legHim');
+      if (legHer) legHer.textContent = state.names.her;
+      if (legHim) legHim.textContent = state.names.him;
+      renderFilters();
+    }
+
     function renderFilters() {
       const el = document.getElementById('categoryFilters');
       el.innerHTML = CATEGORIES.map(cat => `
         <button class="filter-chip ${state.activeCat === cat ? 'active' : ''}" data-cat="${cat}">
-          ${cat === 'ALL' ? 'All Moves' : cat === '♥ FAVS' ? `♥ Favs (${state.favorites.length})` : cat}
+          ${catLabel(cat)}
         </button>
       `).join('');
       el.querySelectorAll('button').forEach(b => {
         b.onclick = () => { state.activeCat = b.dataset.cat; renderFilters(); };
       });
+    }
+
+    function renderWildcard() {
+      const btn = document.getElementById('twistToggleBtn');
+      btn.textContent = `🎲 Twists: ${state.twistsEnabled ? 'On' : 'Off'}`;
+      btn.classList.toggle('twist-on', state.twistsEnabled);
+      const banner = document.getElementById('wildcardBanner');
+      if (state.currentWildcard && !state.isFinale) {
+        banner.classList.add('show');
+        document.getElementById('wildcardText').textContent = state.currentWildcard;
+      } else {
+        banner.classList.remove('show');
+      }
+    }
+
+    function renderFlow() {
+      const bar = document.getElementById('flowBar');
+      const spinBtn = document.getElementById('spinBtn');
+      if (!state.flow) {
+        bar.classList.remove('active');
+        spinBtn.textContent = 'Spin Next Move';
+        return;
+      }
+      bar.classList.add('active');
+      const labels = ['1 Warm-Up', '2 Spicy', '3 Spicy', '4 Wild', '5 Finale'];
+      document.getElementById('flowTitle').textContent = `✨ Tonight's Flow — Step ${state.flow.idx + 1} of 5`;
+      document.getElementById('flowSteps').innerHTML = labels.map((lbl, i) => `
+        <div class="flow-step ${i < state.flow.idx ? 'done' : i === state.flow.idx ? 'current' : ''}">${lbl}</div>
+      `).join('');
+      spinBtn.textContent = state.flow.idx < 4
+        ? `Next in Flow (${state.flow.idx + 2}/5)`
+        : 'Finish Flow & New Plan';
+    }
+
+    function showChosenMove(chosen, counterText) {
+      state.isFinale = false;
+      state.currentMoveId = chosen.id;
+      state.diagramOpen = false;
+      state.warned10 = false;
+      const card = document.getElementById('moveCard');
+      card.classList.remove('finale');
+      const badge = document.getElementById('moveBadge');
+      badge.className = `badge ${badgeClass(chosen.cat)}`;
+      badge.textContent = chosen.cat === 'FOR HER' ? `FOR ${state.names.her.toUpperCase()}` : chosen.cat === 'FOR HIM' ? `FOR ${state.names.him.toUpperCase()}` : chosen.cat;
+      document.getElementById('moveTitle').textContent = chosen.title;
+      document.getElementById('moveDesc').textContent = chosen.desc;
+      document.getElementById('deckCounter').textContent = counterText;
+      renderPositionDiagram();
+      renderFavBtn();
+      state.durationSec = generateDuration();
+      state.remainingSec = state.durationSec;
+      state.currentModifier = pickRandomModifier();
+      state.currentWildcard = state.twistsEnabled ? WILDCARDS[Math.floor(Math.random() * WILDCARDS.length)] : '';
+      renderWildcard();
+      renderModifiers();
+      updateTimerUI();
+    }
+
+    function startFlow() {
+      const enabled = state.moves.filter(m => m.enabled);
+      if (!enabled.length) return;
+      const picked = new Set();
+      const pick = (vibe, catOnly) => {
+        let p = enabled.filter(m => !picked.has(m.id) && (!catOnly || m.cat === catOnly) && (!vibe || getMoveVibe(m) === vibe));
+        if (!p.length) p = enabled.filter(m => !picked.has(m.id));
+        if (!p.length) p = enabled;
+        const m = p[Math.floor(Math.random() * p.length)];
+        picked.add(m.id);
+        return m;
+      };
+      const fin = FINALE_MOVES[Math.floor(Math.random() * FINALE_MOVES.length)];
+      state.flow = {
+        idx: 0,
+        steps: [
+          { type: 'move', label: 'Warm-Up', move: pick('warmup') },
+          { type: 'move', label: 'Spicy', move: pick('spicy') },
+          { type: 'move', label: 'Spicy', move: pick('spicy') },
+          { type: 'move', label: 'Wild', move: pick('wild', 'POSITIONS') },
+          { type: 'finale', label: 'Finale', finale: fin }
+        ]
+      };
+      applyFlowStep(0);
+    }
+
+    function applyFlowStep(idx) {
+      if (!state.flow) return;
+      state.flow.idx = idx;
+      const step = state.flow.steps[idx];
+      unlockAudio();
+      document.getElementById('alarmBanner').classList.remove('show');
+      stopTimer();
+      if (!state.locationLocked && state.locations.length) {
+        state.currentLocation = state.locations[Math.floor(Math.random() * state.locations.length)];
+        renderLocations();
+      }
+      if (step.type === 'finale') {
+        state.isFinale = true;
+        state.currentMoveId = null;
+        state.diagramOpen = false;
+        state.currentWildcard = '';
+        const card = document.getElementById('moveCard');
+        card.classList.add('finale');
+        const badge = document.getElementById('moveBadge');
+        badge.className = 'badge badge-finale';
+        badge.textContent = '✨ FINALE';
+        document.getElementById('moveTitle').textContent = step.finale.title;
+        document.getElementById('moveDesc').textContent = step.finale.desc;
+        document.getElementById('deckCounter').textContent = 'Flow 5/5 • No timer limit';
+        renderPositionDiagram();
+        renderFavBtn();
+        renderWildcard();
+        state.currentModifier = pickRandomModifier();
+        renderModifiers();
+        updateTimerUI();
+      } else {
+        showChosenMove(step.move, `Flow ${idx + 1}/5 • ${step.label}`);
+      }
+      renderFlow();
     }
 
     function renderFavBtn() {
@@ -901,6 +1118,11 @@
 
     function spinMove() {
       if (state.spinning) return;
+      if (state.flow) {
+        if (state.flow.idx < 4) { applyFlowStep(state.flow.idx + 1); return; }
+        state.flow = null;
+        renderFlow();
+      }
       unlockAudio();
       document.getElementById('alarmBanner').classList.remove('show');
       stopTimer();
@@ -962,27 +1184,11 @@
       card.classList.add('animating');
 
       setTimeout(() => {
-        state.isFinale = false;
-        state.currentMoveId = chosen.id;
-        state.diagramOpen = false;
-        card.classList.remove('finale');
-        const badge = document.getElementById('moveBadge');
-        badge.className = `badge ${badgeClass(chosen.cat)}`;
-        badge.textContent = chosen.cat;
-        document.getElementById('moveTitle').textContent = chosen.title;
-        document.getElementById('moveDesc').textContent = chosen.desc;
         const vibeLabel = state.vibe === 'auto' ? `Auto: ${effVibe}` : effVibe;
-        document.getElementById('deckCounter').textContent = cycled
+        const counterText = cycled
           ? `Deck cycled • ${vibeLabel}`
           : `${basePool.length} active • ${vibeLabel}`;
-        renderPositionDiagram();
-        renderFavBtn();
-
-        state.durationSec = generateDuration();
-        state.remainingSec = state.durationSec;
-        state.currentModifier = pickRandomModifier();
-        renderModifiers();
-        updateTimerUI();
+        showChosenMove(chosen, counterText);
 
         card.classList.remove('animating');
         state.spinning = false;
@@ -1032,6 +1238,7 @@
         state.isFinale = true;
         state.currentMoveId = null;
         state.diagramOpen = false;
+        state.currentWildcard = '';
         card.classList.add('finale');
         const badge = document.getElementById('moveBadge');
         badge.className = 'badge badge-finale';
@@ -1041,6 +1248,7 @@
         document.getElementById('deckCounter').textContent = 'Finale • No timer limit';
         renderPositionDiagram();
         renderFavBtn();
+        renderWildcard();
 
         state.currentModifier = pickRandomModifier();
         renderModifiers();
@@ -1174,13 +1382,35 @@
       renderFavBtn();
       renderFilters();
     };
-    document.querySelectorAll('#vibeRow button').forEach(btn => {
+    document.querySelectorAll('#vibeRow button[data-vibe]').forEach(btn => {
       btn.onclick = () => {
-        document.querySelectorAll('#vibeRow button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('#vibeRow button[data-vibe]').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         state.vibe = btn.dataset.vibe;
       };
     });
+    document.getElementById('twistToggleBtn').onclick = () => {
+      state.twistsEnabled = !state.twistsEnabled;
+      localStorage.setItem('ah_twists', state.twistsEnabled ? '1' : '0');
+      if (state.twistsEnabled && !state.isFinale && state.currentMoveId && !state.currentWildcard) {
+        state.currentWildcard = WILDCARDS[Math.floor(Math.random() * WILDCARDS.length)];
+      } else if (!state.twistsEnabled) {
+        state.currentWildcard = '';
+      }
+      renderWildcard();
+    };
+    document.getElementById('clearWildcardBtn').onclick = () => {
+      state.currentWildcard = '';
+      renderWildcard();
+    };
+    document.getElementById('planFlowBtn').onclick = startFlow;
+    document.getElementById('exitFlowBtn').onclick = () => {
+      state.flow = null;
+      renderFlow();
+    };
+    document.getElementById('instantLockBtn').onclick = () => {
+      if (window.lockApp) window.lockApp();
+    };
     document.getElementById('toggleDiagramBtn').onclick = () => {
       state.diagramOpen = !state.diagramOpen;
       renderPositionDiagram();
@@ -1296,8 +1526,21 @@
     });
 
     document.getElementById('openDeckBtn').onclick = () => {
+      document.getElementById('herNameInput').value = state.names.her;
+      document.getElementById('himNameInput').value = state.names.him;
       renderDeckModal();
       document.getElementById('deckModal').classList.add('open');
+    };
+    document.getElementById('saveNamesBtn').onclick = () => {
+      const her = document.getElementById('herNameInput').value.trim() || 'Her';
+      const him = document.getElementById('himNameInput').value.trim() || 'Him';
+      state.names = { her, him };
+      localStorage.setItem('ah_names', JSON.stringify(state.names));
+      applyNames();
+      const btn = document.getElementById('saveNamesBtn');
+      const prev = btn.textContent;
+      btn.textContent = 'Saved ✓';
+      setTimeout(() => { btn.textContent = prev; }, 1200);
     };
     document.getElementById('closeDeckBtn').onclick = () => {
       document.getElementById('deckModal').classList.remove('open');
@@ -1329,7 +1572,8 @@
       }
     });
 
-    renderFilters();
+    applyNames();
+    renderWildcard();
     renderLocations();
     renderModifiers();
     updateTimerUI();
@@ -1349,11 +1593,6 @@
           h = Math.imul(h, 16777619);
         }
         return h >>> 0;
-      }
-
-      if (sessionStorage.getItem('ah_unlocked') === '1') {
-        gate.classList.add('unlocked');
-        return;
       }
 
       function syncDots() {
@@ -1391,6 +1630,18 @@
         else if (e.key === 'Backspace') handleKey('del');
         else if (e.key === 'Escape') handleKey('clr');
       });
+
+      window.lockApp = () => {
+        sessionStorage.removeItem('ah_unlocked');
+        entry = '';
+        errEl.textContent = '';
+        syncDots();
+        gate.classList.remove('unlocked');
+      };
+
+      if (sessionStorage.getItem('ah_unlocked') === '1') {
+        gate.classList.add('unlocked');
+      }
     })();
   </script>
 </body>
