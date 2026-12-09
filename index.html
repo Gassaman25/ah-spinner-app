@@ -221,6 +221,30 @@
     }
     .diagram-legend span { display: inline-flex; align-items: center; gap: 5px; }
     .diagram-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 999px; }
+    .diagram-meta-row {
+      display: flex; align-items: center; justify-content: space-between; width: 100%;
+      margin-top: 6px; gap: 8px;
+    }
+    .her-fill { fill: rgba(236,72,153,0.28); stroke: #ec4899; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .him-fill { fill: rgba(56,189,248,0.24); stroke: #38bdf8; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .her-limb { fill: none; stroke: #ec4899; stroke-width: 7.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.92; }
+    .him-limb { fill: none; stroke: #38bdf8; stroke-width: 8.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; }
+    .her-arm  { fill: none; stroke: #ec4899; stroke-width: 5.2; stroke-linecap: round; stroke-linejoin: round; }
+    .him-arm  { fill: none; stroke: #38bdf8; stroke-width: 5.8; stroke-linecap: round; stroke-linejoin: round; }
+    .diagram-box.paused .a-glide-l, .diagram-box.paused .a-glide-r, .diagram-box.paused .a-bounce,
+    .diagram-box.paused .a-sway-l, .diagram-box.paused .a-sway-r, .diagram-box.paused .a-follow { animation-play-state: paused; }
+    .a-glide-l { transform-box: fill-box; transform-origin: center; animation: glideL 1.5s cubic-bezier(0.45,0,0.55,1) infinite; }
+    .a-glide-r { transform-box: fill-box; transform-origin: center; animation: glideR 1.5s cubic-bezier(0.45,0,0.55,1) infinite; }
+    .a-bounce  { transform-box: fill-box; transform-origin: center; animation: bounceY 1.5s cubic-bezier(0.45,0,0.55,1) infinite; }
+    .a-sway-l  { transform-box: fill-box; transform-origin: bottom center; animation: swayL 1.5s cubic-bezier(0.45,0,0.55,1) infinite; }
+    .a-sway-r  { transform-box: fill-box; transform-origin: bottom center; animation: swayR 1.5s cubic-bezier(0.45,0,0.55,1) infinite; }
+    .a-follow  { transform-box: fill-box; transform-origin: center; animation: followSubtle 1.5s cubic-bezier(0.45,0,0.55,1) infinite; }
+    @keyframes glideL { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-7px,2px); } }
+    @keyframes glideR { 0%,100% { transform: translate(0,0); } 50% { transform: translate(7px,2px); } }
+    @keyframes bounceY { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+    @keyframes swayL { 0%,100% { transform: rotate(0deg) translateX(0); } 50% { transform: rotate(3.2deg) translateX(2.5px); } }
+    @keyframes swayR { 0%,100% { transform: rotate(0deg) translateX(0); } 50% { transform: rotate(-3.2deg) translateX(-2.5px); } }
+    @keyframes followSubtle { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-2px,1px); } }
     .pin-gate {
       position: fixed; inset: 0; z-index: 200;
       background: radial-gradient(circle at top, #1b132b 0%, var(--bg) 70%);
@@ -317,9 +341,12 @@
           <button id="toggleDiagramBtn" class="diagram-toggle" type="button">Show Diagram ▾</button>
           <div id="diagramBox" class="diagram-box">
             <div id="diagramSvg" class="diagram-svg"></div>
-            <div class="diagram-legend">
-              <span><i style="background:#ec4899;"></i>Her</span>
-              <span><i style="background:#38bdf8;"></i>Him</span>
+            <div class="diagram-meta-row">
+              <div class="diagram-legend" style="margin-top:0;">
+                <span><i style="background:#ec4899;"></i>Her</span>
+                <span><i style="background:#38bdf8;"></i>Him</span>
+              </div>
+              <button id="pauseDiagBtn" class="preset-btn" type="button">Pause</button>
             </div>
           </div>
         </div>
@@ -497,17 +524,18 @@
       { id: 'fin3', title: 'Finish Via Oral', desc: 'Keep the focus on oral and finish through dedicated mouth and hand attention.' },
       { id: 'fin4', title: 'Finish Solo', desc: 'Finish yourself while your partner watches, kisses, touches, and talks you through it.' }
     ];
+    const BED_BAR = `<rect x="14" y="102" width="212" height="7" rx="3.5" fill="#a196b8" fill-opacity="0.2"/>`;
     const POSITION_DIAGRAMS = {
-      po1: `<svg viewBox="0 0 240 116" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="100" x2="220" y2="100" stroke="#a196b8" stroke-opacity="0.35" stroke-width="3"/><circle cx="52" cy="84" r="9" stroke="#ec4899" stroke-width="4.5"/><path d="M62 89 L136 91 L162 67 L186 93" stroke="#ec4899"/><circle cx="70" cy="46" r="9" stroke="#38bdf8" stroke-width="4.5"/><path d="M77 53 L142 78 L206 93" stroke="#38bdf8"/><path d="M84 57 L66 93" stroke="#38bdf8"/></svg>`,
-      po2: `<svg viewBox="0 0 240 116" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="100" x2="220" y2="100" stroke="#a196b8" stroke-opacity="0.35" stroke-width="3"/><circle cx="50" cy="54" r="9" stroke="#ec4899" stroke-width="4.5"/><path d="M60 58 L122 58 L120 94 L148 94" stroke="#ec4899"/><path d="M68 58 L64 94" stroke="#ec4899"/><circle cx="152" cy="34" r="9" stroke="#38bdf8" stroke-width="4.5"/><path d="M148 44 L134 68 L156 94 L188 94" stroke="#38bdf8"/><path d="M142 52 L118 58" stroke="#38bdf8"/></svg>`,
-      po3: `<svg viewBox="0 0 240 116" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="100" x2="220" y2="100" stroke="#a196b8" stroke-opacity="0.35" stroke-width="3"/><circle cx="92" cy="30" r="9" stroke="#38bdf8" stroke-width="4.5"/><path d="M92 40 L94 88 L128 94" stroke="#38bdf8"/><path d="M94 52 L126 58" stroke="#38bdf8"/><circle cx="140" cy="34" r="9" stroke="#ec4899" stroke-width="4.5"/><path d="M135 44 L116 78 L80 86" stroke="#ec4899"/><path d="M128 50 L102 44" stroke="#ec4899"/></svg>`,
-      po4: `<svg viewBox="0 0 240 116" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="100" x2="220" y2="100" stroke="#a196b8" stroke-opacity="0.35" stroke-width="3"/><ellipse cx="122" cy="94" rx="18" ry="5" fill="#f59e0b" fill-opacity="0.28" stroke="#f59e0b" stroke-width="2"/><circle cx="46" cy="86" r="9" stroke="#ec4899" stroke-width="4.5"/><path d="M56 89 L122 83 L194 94" stroke="#ec4899"/><circle cx="104" cy="44" r="9" stroke="#38bdf8" stroke-width="4.5"/><path d="M111 52 L138 76 L208 94" stroke="#38bdf8"/><path d="M112 56 L92 92" stroke="#38bdf8"/></svg>`,
-      po5: `<svg viewBox="0 0 240 116" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="72" width="118" height="32" rx="6" fill="#a196b8" fill-opacity="0.14" stroke="#a196b8" stroke-opacity="0.35" stroke-width="2.5"/><line x1="20" y1="104" x2="220" y2="104" stroke="#a196b8" stroke-opacity="0.35" stroke-width="3"/><circle cx="48" cy="57" r="9" stroke="#ec4899" stroke-width="4.5"/><path d="M58 63 L130 65 L158 46" stroke="#ec4899"/><circle cx="170" cy="22" r="9" stroke="#38bdf8" stroke-width="4.5"/><path d="M166 32 L152 65 L164 102" stroke="#38bdf8"/><path d="M161 42 L134 58" stroke="#38bdf8"/></svg>`,
-      po6: `<svg viewBox="0 0 240 116" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="100" x2="220" y2="100" stroke="#a196b8" stroke-opacity="0.35" stroke-width="3"/><circle cx="48" cy="85" r="9" stroke="#38bdf8" stroke-width="4.5"/><path d="M58 90 L132 92 L206 94" stroke="#38bdf8"/><circle cx="122" cy="26" r="9" stroke="#ec4899" stroke-width="4.5"/><path d="M124 36 L126 78 L146 94" stroke="#ec4899"/><path d="M124 48 L98 76" stroke="#ec4899"/></svg>`,
-      po7: `<svg viewBox="0 0 240 116" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="100" x2="220" y2="100" stroke="#a196b8" stroke-opacity="0.35" stroke-width="3"/><circle cx="56" cy="48" r="9" stroke="#38bdf8" stroke-width="4.5"/><path d="M64 54 Q96 66 126 66 L160 80 L194 88" stroke="#38bdf8"/><circle cx="78" cy="68" r="9" stroke="#ec4899" stroke-width="4.5"/><path d="M86 74 Q112 82 136 80 L166 90 L198 94" stroke="#ec4899"/></svg>`,
-      po8: `<svg viewBox="0 0 240 116" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="100" x2="220" y2="100" stroke="#a196b8" stroke-opacity="0.35" stroke-width="3"/><circle cx="48" cy="85" r="9" stroke="#ec4899" stroke-width="4.5"/><path d="M58 90 L126 89 L154 38" stroke="#ec4899"/><circle cx="166" cy="30" r="9" stroke="#38bdf8" stroke-width="4.5"/><path d="M161 40 L140 76 L166 94 L198 94" stroke="#38bdf8"/><path d="M154 50 L132 70" stroke="#38bdf8"/></svg>`,
-      po9: `<svg viewBox="0 0 240 116" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="100" x2="220" y2="100" stroke="#a196b8" stroke-opacity="0.35" stroke-width="3"/><circle cx="44" cy="70" r="9" stroke="#ec4899" stroke-width="4.5"/><path d="M54 75 L114 78 L172 93" stroke="#ec4899"/><path d="M114 78 L156 54" stroke="#ec4899"/><circle cx="196" cy="70" r="9" stroke="#38bdf8" stroke-width="4.5"/><path d="M186 75 L126 78 L68 93" stroke="#38bdf8"/><path d="M126 78 L84 54" stroke="#38bdf8"/></svg>`,
-      po10: `<svg viewBox="0 0 240 116" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><line x1="20" y1="100" x2="220" y2="100" stroke="#a196b8" stroke-opacity="0.35" stroke-width="3"/><circle cx="44" cy="84" r="9" stroke="#ec4899" stroke-width="4.5"/><path d="M54 89 L126 91 L160 72 L192 93" stroke="#ec4899"/><circle cx="180" cy="46" r="9" stroke="#38bdf8" stroke-width="4.5"/><path d="M172 53 L116 78 L58 91" stroke="#38bdf8"/><path d="M164 58 L182 93" stroke="#38bdf8"/></svg>`
+      po1: `<svg viewBox="0 0 240 116">${BED_BAR}<g class="a-follow"><ellipse cx="44" cy="96" rx="14" ry="5" fill="#a196b8" fill-opacity="0.16"/><path d="M36 86 Q28 94 34 99" class="her-arm" style="stroke-width:3.5;opacity:0.7;"/><circle cx="46" cy="86" r="8.5" class="her-fill"/><path d="M56 88 Q74 80 88 85 Q108 90 128 86 Q138 86 138 94 Q124 98 100 98 L58 97 Z" class="her-fill"/><path d="M132 90 Q152 68 164 68 L184 95" class="her-limb"/><path d="M68 88 Q82 72 96 66" class="her-arm"/></g><g class="a-glide-l"><circle cx="72" cy="46" r="8.5" class="him-fill"/><path d="M78 52 Q104 54 138 72 Q146 78 140 85 Q126 84 102 72 L76 62 Z" class="him-fill"/><path d="M140 80 L204 95" class="him-limb"/><path d="M84 58 L68 95" class="him-arm"/></g></svg>`,
+      po2: `<svg viewBox="0 0 240 116">${BED_BAR}<g class="a-follow"><path d="M40 50 Q32 58 37 66" class="her-arm" style="stroke-width:3.5;opacity:0.7;"/><circle cx="48" cy="52" r="8.5" class="her-fill"/><path d="M57 54 Q84 62 114 54 Q126 52 128 62 Q122 72 108 70 Q84 72 60 66 Z" class="her-fill"/><path d="M64 64 L62 96" class="her-arm"/><path d="M120 66 L118 96 L146 96" class="her-limb"/></g><g class="a-glide-l"><circle cx="154" cy="30" r="8.5" class="him-fill"/><path d="M154 40 Q144 56 134 68 Q134 78 144 76 Q156 64 162 46 Z" class="him-fill"/><path d="M144 72 L158 96 L190 96" class="him-limb"/><path d="M148 48 L120 58" class="him-arm"/></g></svg>`,
+      po3: `<svg viewBox="0 0 240 116">${BED_BAR}<g class="a-sway-l"><circle cx="92" cy="28" r="8.5" class="him-fill"/><path d="M88 38 Q84 64 88 88 Q98 96 108 90 Q106 66 102 40 Z" class="him-fill"/><path d="M98 90 L132 96" class="him-limb"/><path d="M96 52 L124 62" class="him-arm"/></g><g class="a-sway-r"><path d="M148 34 Q156 42 152 52" class="her-arm" style="stroke-width:3.5;opacity:0.7;"/><circle cx="138" cy="34" r="8.5" class="her-fill"/><path d="M134 44 Q124 62 114 76 Q116 86 126 84 Q138 68 142 48 Z" class="her-fill"/><path d="M118 80 Q96 86 80 86" class="her-limb"/><path d="M130 50 L102 42" class="her-arm"/></g></svg>`,
+      po4: `<svg viewBox="0 0 240 116">${BED_BAR}<ellipse cx="122" cy="96" rx="18" ry="5.5" fill="#f59e0b" fill-opacity="0.32" stroke="#f59e0b" stroke-width="1.8"/><g class="a-follow"><path d="M36 86 Q28 92 34 98" class="her-arm" style="stroke-width:3.5;opacity:0.7;"/><circle cx="46" cy="87" r="8.5" class="her-fill"/><path d="M56 88 Q88 86 122 80 Q134 80 134 89 Q116 94 58 96 Z" class="her-fill"/><path d="M132 85 L196 96" class="her-limb"/></g><g class="a-glide-l"><circle cx="106" cy="42" r="8.5" class="him-fill"/><path d="M112 49 Q130 58 146 72 Q146 82 136 80 Q118 70 106 58 Z" class="him-fill"/><path d="M142 78 L208 96" class="him-limb"/><path d="M112 56 L92 95" class="him-arm"/></g></svg>`,
+      po5: `<svg viewBox="0 0 240 116"><rect x="16" y="72" width="120" height="32" rx="7" fill="#a196b8" fill-opacity="0.16" stroke="#a196b8" stroke-opacity="0.3" stroke-width="2"/><line x1="16" y1="106" x2="224" y2="106" stroke="#a196b8" stroke-opacity="0.25" stroke-width="3"/><g class="a-follow"><path d="M36 58 Q28 65 34 70" class="her-arm" style="stroke-width:3.5;opacity:0.7;"/><circle cx="46" cy="58" r="8.5" class="her-fill"/><path d="M56 60 Q92 56 126 58 Q136 60 134 68 Q106 70 58 69 Z" class="her-fill"/><path d="M130 62 L158 44" class="her-limb"/></g><g class="a-glide-l"><circle cx="172" cy="20" r="8.5" class="him-fill"/><path d="M168 30 Q158 48 152 64 Q158 72 166 68 Q174 50 176 34 Z" class="him-fill"/><path d="M158 68 L166 103" class="him-limb"/><path d="M164 40 L136 58" class="him-arm"/></g></svg>`,
+      po6: `<svg viewBox="0 0 240 116">${BED_BAR}<g><circle cx="46" cy="86" r="8.5" class="him-fill"/><path d="M56 87 Q94 84 134 86 Q142 90 138 97 L58 97 Z" class="him-fill"/><path d="M136 92 L206 96" class="him-limb"/></g><g class="a-bounce"><path d="M132 24 Q142 32 138 42" class="her-arm" style="stroke-width:3.5;opacity:0.7;"/><circle cx="122" cy="25" r="8.5" class="her-fill"/><path d="M118 35 Q114 56 118 76 Q128 84 136 78 Q134 56 130 37 Z" class="her-fill"/><path d="M128 76 L148 95" class="her-limb"/><path d="M120 46 L96 78" class="her-arm"/></g></svg>`,
+      po7: `<svg viewBox="0 0 240 116">${BED_BAR}<g class="a-glide-r"><circle cx="56" cy="46" r="8.5" class="him-fill"/><path d="M64 52 Q94 64 128 60 Q136 64 132 72 Q96 76 62 62 Z" class="him-fill"/><path d="M130 66 L162 80 L196 88" class="him-limb"/><path d="M74 58 Q96 52 114 66" class="him-arm"/></g><g class="a-follow"><path d="M72 64 Q64 72 68 79" class="her-arm" style="stroke-width:3.5;opacity:0.7;"/><circle cx="80" cy="67" r="8.5" class="her-fill"/><path d="M88 72 Q114 80 140 76 Q146 80 142 88 Q114 90 86 82 Z" class="her-fill"/><path d="M140 82 L168 91 L200 95" class="her-limb"/></g></svg>`,
+      po8: `<svg viewBox="0 0 240 116">${BED_BAR}<g class="a-follow"><path d="M36 86 Q28 93 34 98" class="her-arm" style="stroke-width:3.5;opacity:0.7;"/><circle cx="46" cy="86" r="8.5" class="her-fill"/><path d="M56 88 Q90 82 126 84 Q134 86 132 95 L58 97 Z" class="her-fill"/><path d="M126 86 L154 36" class="her-limb"/></g><g class="a-glide-l"><circle cx="168" cy="28" r="8.5" class="him-fill"/><path d="M164 38 Q150 56 138 72 Q140 82 150 80 Q164 64 172 44 Z" class="him-fill"/><path d="M148 76 L168 96 L200 96" class="him-limb"/><path d="M156 48 L132 70" class="him-arm"/></g></svg>`,
+      po9: `<svg viewBox="0 0 240 116">${BED_BAR}<g class="a-glide-r"><path d="M34 68 Q26 76 32 82" class="her-arm" style="stroke-width:3.5;opacity:0.7;"/><circle cx="44" cy="68" r="8.5" class="her-fill"/><path d="M54 70 Q84 74 114 72 Q122 76 118 84 Q86 86 54 80 Z" class="her-fill"/><path d="M114 78 L174 94" class="her-limb"/><path d="M114 76 L154 52" class="her-limb"/></g><g class="a-glide-l"><circle cx="196" cy="68" r="8.5" class="him-fill"/><path d="M186 70 Q156 74 126 72 Q118 76 122 84 Q154 86 186 80 Z" class="him-fill"/><path d="M126 78 L66 94" class="him-limb"/><path d="M126 76 L86 52" class="him-limb"/></g></svg>`,
+      po10: `<svg viewBox="0 0 240 116">${BED_BAR}<g class="a-follow"><path d="M34 86 Q26 93 32 98" class="her-arm" style="stroke-width:3.5;opacity:0.7;"/><circle cx="44" cy="86" r="8.5" class="her-fill"/><path d="M54 88 Q90 82 126 86 Q134 88 132 96 L56 97 Z" class="her-fill"/><path d="M128 90 Q148 72 162 72 L192 95" class="her-limb"/></g><g class="a-glide-r"><circle cx="180" cy="46" r="8.5" class="him-fill"/><path d="M174 52 Q148 54 116 72 Q110 78 118 84 Q138 82 168 64 Z" class="him-fill"/><path d="M116 78 L58 93" class="him-limb"/><path d="M166 58 L182 95" class="him-arm"/></g></svg>`
     };
     const savedMoves = JSON.parse(localStorage.getItem('ah_moves') || 'null');
     const initialMoves = savedMoves
@@ -935,6 +963,10 @@
     document.getElementById('toggleDiagramBtn').onclick = () => {
       state.diagramOpen = !state.diagramOpen;
       renderPositionDiagram();
+    };
+    document.getElementById('pauseDiagBtn').onclick = (e) => {
+      const paused = document.getElementById('diagramBox').classList.toggle('paused');
+      e.target.textContent = paused ? 'Play' : 'Pause';
     };
     document.getElementById('modHeader').onclick = () => {
       state.modOpen = !state.modOpen;
