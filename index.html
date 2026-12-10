@@ -445,6 +445,7 @@
       <button class="night-chip" type="button" data-night="quickie">⚡ Quickie</button>
       <button class="night-chip" type="button" data-night="slowburn">🕯️ Slow Burn</button>
       <button class="night-chip" type="button" data-night="kinky">🔥 Kinky Night</button>
+      <button id="clearNightBtn" class="night-chip" type="button" style="display:none; border-color:rgba(244,63,94,0.45); color:#fda4af;">✕ Clear</button>
     </div>
 
     <div class="card loc-bar">
@@ -1227,10 +1228,38 @@
       updateTimerUI();
     }
 
+    function clearNightPreset() {
+      state.activeNightPreset = null;
+      document.querySelectorAll('#nightRow button[data-night]').forEach(b => b.classList.remove('active'));
+      const clr = document.getElementById('clearNightBtn');
+      if (clr) clr.style.display = 'none';
+      state.flow = null;
+      renderFlow();
+      setPresetUI('random');
+      setVibeUI('auto');
+      state.modEnabled.bdsm = false;
+      state.modEnabled.toys = false;
+      state.currentModifier = null;
+      saveModifiers();
+      renderModifiers();
+      state.twistsEnabled = false;
+      localStorage.setItem('ah_twists', '0');
+      state.currentWildcard = '';
+      renderWildcard();
+      showToast('Preset cleared — back to default');
+    }
+
     function applyNightPreset(kind) {
-      document.querySelectorAll('#nightRow button').forEach(b => {
+      if (state.activeNightPreset === kind) {
+        clearNightPreset();
+        return;
+      }
+      state.activeNightPreset = kind;
+      document.querySelectorAll('#nightRow button[data-night]').forEach(b => {
         b.classList.toggle('active', b.dataset.night === kind);
       });
+      const clr = document.getElementById('clearNightBtn');
+      if (clr) clr.style.display = 'inline-block';
       if (kind === 'quickie') {
         state.flow = null;
         renderFlow();
@@ -1681,9 +1710,10 @@
       state.currentWildcard = '';
       renderWildcard();
     };
-    document.querySelectorAll('#nightRow button').forEach(btn => {
+    document.querySelectorAll('#nightRow button[data-night]').forEach(btn => {
       btn.onclick = () => applyNightPreset(btn.dataset.night);
     });
+    document.getElementById('clearNightBtn').onclick = clearNightPreset;
     document.getElementById('recapHeader').onclick = () => {
       state.recapOpen = !state.recapOpen;
       renderRecap();
