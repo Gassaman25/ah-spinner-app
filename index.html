@@ -674,8 +674,8 @@
   <nav class="ios-tabbar" aria-label="App Navigation">
     <a href="./index.html" class="tab-item mode-tab active"><span class="tab-ico">✨</span><span>Classic</span></a>
     <a href="./showdown.html" class="tab-item mode-tab"><span class="tab-ico">🏆</span><span>Showdown</span></a>
+    <a href="./solo.html" class="tab-item mode-tab"><span class="tab-ico">🌙</span><span>Solo</span></a>
     <button id="openDeckBtn" class="tab-item" type="button"><span class="tab-ico">🎛️</span><span>Deck</span></button>
-    <button id="tabRecapBtn" class="tab-item" type="button"><span class="tab-ico">📜</span><span>Recap</span></button>
   </nav>
 
   <!-- Deck & Rooms Manager Modal -->
@@ -2037,7 +2037,8 @@
     document.getElementById('spinBtn').addEventListener('click', () => {
       setTimeout(updateControlsSummary, 260);
     });
-    document.getElementById('tabRecapBtn').onclick = () => {
+    const tabRecapBtn = document.getElementById('tabRecapBtn');
+    if (tabRecapBtn) tabRecapBtn.onclick = () => {
       state.recapOpen = true;
       renderRecap();
       document.getElementById('recapCard').scrollIntoView({ behavior: 'smooth', block: 'center' });

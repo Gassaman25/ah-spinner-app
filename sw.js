@@ -1,8 +1,9 @@
-const CACHE_NAME = 'hub25-v2';
+const CACHE_NAME = 'hub25-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
   './showdown.html',
+  './solo.html',
   './manifest.json',
   './apple-touch-icon.png',
   './icon-192.png',
