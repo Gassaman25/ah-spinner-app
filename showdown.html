@@ -882,25 +882,37 @@
       po19: 'wild', po20: 'wild', po21: 'wild', po22: 'wild', po23: 'wild'
     };
     function getMoveVibe(m) { return VIBE_MAP[m.id] || 'spicy'; }
-    const savedMoves = JSON.parse(localStorage.getItem('ah_moves') || 'null');
+    function safeReadJSON(key, fallback = null, store = localStorage) {
+      try { const raw = store.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (_) { return fallback; }
+    }
+    function safeWriteJSON(key, val, store = localStorage) {
+      try { store.setItem(key, JSON.stringify(val)); } catch (_) {}
+    }
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    const savedMoves = safeReadJSON('ah_moves', null);
     const defaultMoveMap = Object.fromEntries(MOVES.map(m => [m.id, { ...m, enabled: true }]));
     const REMOVED_MOVE_IDS = new Set(['fh4']);
-    const initialMoves = savedMoves
+    const initialMoves = Array.isArray(savedMoves)
       ? [
           ...savedMoves
-            .filter(sm => !REMOVED_MOVE_IDS.has(sm.id))
-            .map(sm => defaultMoveMap[sm.id] ? { ...defaultMoveMap[sm.id], enabled: sm.enabled } : sm),
-          ...MOVES.filter(dm => !savedMoves.some(sm => sm.id === dm.id)).map(m => ({ ...m, enabled: true }))
+            .filter(sm => sm && sm.id && !REMOVED_MOVE_IDS.has(sm.id))
+            .map(sm => defaultMoveMap[sm.id] ? { ...defaultMoveMap[sm.id], enabled: sm.enabled !== false } : sm),
+          ...MOVES.filter(dm => !savedMoves.some(sm => sm && sm.id === dm.id)).map(m => ({ ...m, enabled: true }))
         ]
       : MOVES.map(m => ({ ...m, enabled: true }));
-    const savedLocations = JSON.parse(localStorage.getItem('ah_locs') || 'null');
-    const initialLocations = savedLocations
+    const savedLocations = safeReadJSON('ah_locs', null);
+    const initialLocations = Array.isArray(savedLocations)
       ? [...new Set([
           ...savedLocations.flatMap(loc => loc === 'In a Different Room' ? ['Kitchen', 'Bathroom', 'Study'] : [loc]),
           'Patio'
         ])]
       : LOCATIONS;
-    const savedMods = JSON.parse(localStorage.getItem('ah_mods') || 'null');
+    const savedMods = safeReadJSON('ah_mods', null);
 
     const DEFAULT_TWISTS = [
       { id: 'tw1', text: 'Eyes closed for the entire round', enabled: true },
@@ -925,24 +937,25 @@
       'Winner gets total control for the next round',
       'Guilt-free veto on any move next session'
     ];
-    const savedTwists = JSON.parse(localStorage.getItem('ah_twists_pool') || 'null');
-    const initialTwists = savedTwists
-      ? [...savedTwists, ...DEFAULT_TWISTS.filter(dt => !savedTwists.some(st => st.id === dt.id))]
+    const savedTwists = safeReadJSON('ah_twists_pool', null);
+    const initialTwists = Array.isArray(savedTwists)
+      ? [...savedTwists, ...DEFAULT_TWISTS.filter(dt => !savedTwists.some(st => st && st.id === dt.id))]
       : DEFAULT_TWISTS.map(t => ({ ...t }));
-    const savedRewards = JSON.parse(localStorage.getItem('ah_rewards') || 'null');
-    const initialRewards = savedRewards && savedRewards.length ? savedRewards : [...DEFAULT_REWARDS];
+    const savedRewards = safeReadJSON('ah_rewards', null);
+    const initialRewards = Array.isArray(savedRewards) && savedRewards.length ? savedRewards : [...DEFAULT_REWARDS];
 
-    const savedNames = JSON.parse(localStorage.getItem('ah_names') || 'null');
+    const savedNames = safeReadJSON('ah_names', null);
+    const savedSession = safeReadJSON('ahs_session', null, sessionStorage) || {};
 
     let state = {
       moves: initialMoves,
       locations: initialLocations,
       twistsPool: initialTwists,
       rewards: initialRewards,
-      favorites: JSON.parse(localStorage.getItem('ah_favs') || '[]'),
+      favorites: Array.isArray(safeReadJSON('ah_favs', [])) ? safeReadJSON('ah_favs', []) : [],
       names: { her: (savedNames && savedNames.her) || 'Her', him: (savedNames && savedNames.him) || 'Him' },
-      herSwaps: 2,
-      himSwaps: 2,
+      herSwaps: typeof savedSession.herSwaps === 'number' ? savedSession.herSwaps : 2,
+      himSwaps: typeof savedSession.himSwaps === 'number' ? savedSession.himSwaps : 2,
       flow: null,
       history: [],
       recapOpen: false,
@@ -955,19 +968,19 @@
       vibe: 'auto',
       roundNum: 0,
       lastMoveId: null,
-      herScore: 0,
-      himScore: 0,
-      streak: 0,
-      bestStreak: 0,
-      roundsPlayed: 0,
-      twistsCompleted: 0,
-      unlocked: JSON.parse(localStorage.getItem('ahs_ach') || '[]'),
+      herScore: typeof savedSession.herScore === 'number' ? savedSession.herScore : 0,
+      himScore: typeof savedSession.himScore === 'number' ? savedSession.himScore : 0,
+      streak: typeof savedSession.streak === 'number' ? savedSession.streak : 0,
+      bestStreak: typeof savedSession.bestStreak === 'number' ? savedSession.bestStreak : 0,
+      roundsPlayed: typeof savedSession.roundsPlayed === 'number' ? savedSession.roundsPlayed : 0,
+      twistsCompleted: typeof savedSession.twistsCompleted === 'number' ? savedSession.twistsCompleted : 0,
+      unlocked: Array.isArray(safeReadJSON('ahs_ach', [])) ? safeReadJSON('ahs_ach', []) : [],
       modifiers: {
-        lingerie: (savedMods && savedMods.lingerie) ? savedMods.lingerie : [...DEFAULT_MODIFIERS.lingerie],
-        bdsm: (savedMods && savedMods.bdsm) ? savedMods.bdsm : [...DEFAULT_MODIFIERS.bdsm],
-        toys: (savedMods && savedMods.toys) ? savedMods.toys : [...DEFAULT_MODIFIERS.toys]
+        lingerie: (savedMods && Array.isArray(savedMods.lingerie)) ? savedMods.lingerie : [...DEFAULT_MODIFIERS.lingerie],
+        bdsm: (savedMods && Array.isArray(savedMods.bdsm)) ? savedMods.bdsm : [...DEFAULT_MODIFIERS.bdsm],
+        toys: (savedMods && Array.isArray(savedMods.toys)) ? savedMods.toys : [...DEFAULT_MODIFIERS.toys]
       },
-      modEnabled: { lingerie: false, bdsm: false, toys: false, ...(JSON.parse(localStorage.getItem('ah_mod_enabled') || 'null') || {}) },
+      modEnabled: { lingerie: false, bdsm: false, toys: false, ...(safeReadJSON('ah_mod_enabled', null) || {}) },
       currentModifier: null,
       modOpen: false,
       isFinale: false,
@@ -1030,11 +1043,31 @@
     }
 
     function unlockAudio() {
-      if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
-      }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      } catch (_) {}
+    }
+    ['pointerdown', 'touchstart'].forEach(ev => {
+      document.addEventListener(ev, () => {
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      }, { passive: true });
+    });
+
+    function saveSession() {
+      safeWriteJSON('ahs_session', {
+        herScore: state.herScore,
+        himScore: state.himScore,
+        streak: state.streak,
+        bestStreak: state.bestStreak,
+        roundsPlayed: state.roundsPlayed,
+        twistsCompleted: state.twistsCompleted,
+        herSwaps: state.herSwaps,
+        himSwaps: state.himSwaps
+      }, sessionStorage);
     }
 
     function playSound(type = state.soundType, isEnd = false) {
@@ -1095,6 +1128,7 @@
       if (!state.isFinale) {
         document.getElementById('roundPtsBadge').textContent = `Worth: ${pts.total} pts`;
       }
+      saveSession();
     }
 
     function formatTime(sec) {
@@ -1216,6 +1250,7 @@
       mBtn.textContent = `🔄 Swap (${state.himSwaps})`;
       hBtn.disabled = state.herSwaps <= 0;
       mBtn.disabled = state.himSwaps <= 0;
+      saveSession();
     }
 
     function useSwap(who) {
@@ -1271,12 +1306,12 @@
         const isFav = state.favorites.includes(item.id);
         return `<div class="recap-item">
           <div style="min-width:0;">
-            <div style="font-size:0.84rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.title}</div>
-            <div style="font-size:0.7rem; color:var(--muted);">${catLabel(item.cat)}</div>
+            <div style="font-size:0.84rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(item.title)}</div>
+            <div style="font-size:0.7rem; color:var(--muted);">${esc(catLabel(item.cat))}</div>
           </div>
           <div style="display:flex; gap:5px; flex-shrink:0;">
-            <button class="pill-btn recap-fav" type="button" data-id="${item.id}" style="padding:4px 8px; ${isFav ? 'color:#fb7185; border-color:rgba(244,63,94,0.5);' : ''}">${isFav ? '♥' : '♡'}</button>
-            <button class="pill-btn recap-jump" type="button" data-id="${item.id}" style="padding:4px 9px;">Jump</button>
+            <button class="pill-btn recap-fav" type="button" data-id="${esc(item.id)}" style="padding:4px 8px; ${isFav ? 'color:#fb7185; border-color:rgba(244,63,94,0.5);' : ''}">${isFav ? '♥' : '♡'}</button>
+            <button class="pill-btn recap-jump" type="button" data-id="${esc(item.id)}" style="padding:4px 9px;">Jump</button>
           </div>
         </div>`;
       }).join('');
@@ -1286,7 +1321,7 @@
           const idx = state.favorites.indexOf(id);
           if (idx >= 0) state.favorites.splice(idx, 1);
           else state.favorites.push(id);
-          localStorage.setItem('ah_favs', JSON.stringify(state.favorites));
+          safeWriteJSON('ah_favs', state.favorites);
           renderFavBtn();
           renderFilters();
           renderRecap();
@@ -1309,8 +1344,8 @@
       if (!list) return;
       list.innerHTML = state.twistsPool.map(t => `
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 9px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border);">
-          <span style="font-size:0.8rem;">${t.text}</span>
-          <input type="checkbox" style="width:18px; height:18px; flex-shrink:0;" ${t.enabled ? 'checked' : ''} data-tid="${t.id}" />
+          <span style="font-size:0.8rem;">${esc(t.text)}</span>
+          <input type="checkbox" style="width:18px; height:18px; flex-shrink:0;" ${t.enabled ? 'checked' : ''} data-tid="${esc(t.id)}" />
         </div>
       `).join('');
       list.querySelectorAll('input[type="checkbox"]').forEach(cb => {
@@ -1497,8 +1532,8 @@
     function renderFilters() {
       const el = document.getElementById('categoryFilters');
       el.innerHTML = CATEGORIES.map(cat => `
-        <button class="filter-chip ${state.activeCat === cat ? 'active' : ''}" data-cat="${cat}">
-          ${catLabel(cat)}
+        <button class="filter-chip ${state.activeCat === cat ? 'active' : ''}" data-cat="${esc(cat)}">
+          ${esc(catLabel(cat))}
         </button>
       `).join('');
       el.querySelectorAll('button').forEach(b => {
@@ -1532,7 +1567,7 @@
       const pills = document.getElementById('locPills');
       pills.style.display = state.locationLocked ? 'flex' : 'none';
       pills.innerHTML = state.locations.map(l => `
-        <button class="loc-pill ${state.currentLocation === l ? 'selected' : ''}" data-loc="${l}">${l}</button>
+        <button class="loc-pill ${state.currentLocation === l ? 'selected' : ''}" data-loc="${esc(l)}">${esc(l)}</button>
       `).join('');
       pills.querySelectorAll('button').forEach(b => {
         b.onclick = () => { state.currentLocation = b.dataset.loc; renderLocations(); };
@@ -2080,9 +2115,17 @@
       });
 
       window.lockApp = () => {
-        sessionStorage.removeItem('ah_unlocked');
+        try {
+          sessionStorage.removeItem('ah_unlocked');
+          sessionStorage.removeItem('ahs_session');
+        } catch (_) {}
         state.history = [];
+        state.herScore = 0; state.himScore = 0; state.streak = 0;
+        state.bestStreak = 0; state.roundsPlayed = 0; state.twistsCompleted = 0;
+        state.herSwaps = 2; state.himSwaps = 2;
         renderRecap();
+        renderSwaps();
+        updateScoreUI();
         document.getElementById('breakOverlay').classList.remove('open');
         entry = '';
         errEl.textContent = '';
