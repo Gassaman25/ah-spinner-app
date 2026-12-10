@@ -36,13 +36,13 @@
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: radial-gradient(circle at top, #1f1433 0%, var(--bg) 70%);
+      background: radial-gradient(ellipse at top, #1f1436 0%, #08070d 64%);
       color: var(--text);
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(36px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+      padding: calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
       overscroll-behavior-y: none;
       -webkit-user-select: none;
       user-select: none;
@@ -53,41 +53,43 @@
     button:active { transform: scale(0.96); }
     @keyframes appFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .app { width: 100%; max-width: 490px; display: flex; flex-direction: column; gap: 11px; animation: appFadeIn 0.2s ease-out; }
-    header { display: flex; align-items: center; justify-content: space-between; }
-    .mode-switch {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; padding: 4px;
-    }
-    .mode-tab {
-      text-align: center; text-decoration: none; font-size: 0.82rem; font-weight: 700;
-      padding: 8px 10px; border-radius: 10px; color: var(--muted); transition: all 0.15s ease;
-    }
-    .mode-tab.active {
-      background: linear-gradient(135deg, rgba(225,29,72,0.28), rgba(245,158,11,0.22));
-      border: 1px solid rgba(225,29,72,0.55); color: #fff;
-    }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 2px 2px 0; }
     .brand { display: flex; align-items: center; gap: 8px; }
-    .brand h1 { font-size: 1.12rem; margin: 0; font-weight: 800; }
+    .brand h1 { font-size: 1.14rem; margin: 0; font-weight: 800; letter-spacing: -0.3px; }
     .pill-btn {
-      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
-      border-radius: 999px; padding: 6px 11px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+      background: rgba(30, 25, 48, 0.78); border: 1px solid rgba(255,255,255,0.09); color: var(--text);
+      border-radius: 999px; padding: 6px 11px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
     }
     .scoreboard {
       display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center;
-      background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px;
+      background: rgba(20, 17, 32, 0.74); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,0.085); border-radius: 20px; padding: 11px 12px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.35);
     }
     .player-box { text-align: center; }
-    .player-name { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; }
-    .player-score { font-size: 1.85rem; font-weight: 900; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .player-name { font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; }
+    .player-score { font-size: 1.8rem; font-weight: 900; font-variant-numeric: tabular-nums; margin-top: 2px; }
     .streak-pill {
       background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4);
-      color: #fcd34d; border-radius: 12px; padding: 7px 10px; text-align: center;
+      color: #fcd34d; border-radius: 14px; padding: 7px 10px; text-align: center;
     }
     .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
-      padding: 15px; box-shadow: 0 12px 28px rgba(0,0,0,0.35);
+      background: rgba(20, 17, 32, 0.74); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,0.085); border-radius: 20px;
+      padding: 15px 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.4);
     }
+    .controls-drawer { padding: 11px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .controls-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+    .controls-summary {
+      font-size: 0.8rem; font-weight: 700; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+    }
+    .controls-body {
+      display: none; flex-direction: column; gap: 10px;
+      padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .controls-body.open { display: flex; }
+    .loc-inner { padding: 10px 12px; border-radius: 14px; background: rgba(30,25,48,0.55); border: 1px solid rgba(255,255,255,0.07); }
     .loc-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .loc-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .loc-pill {
@@ -98,28 +100,28 @@
     .filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
     .filters::-webkit-scrollbar { display: none; }
     .filter-chip {
-      white-space: nowrap; background: var(--surface); border: 1px solid var(--border);
-      color: var(--muted); border-radius: 999px; padding: 5px 11px; font-size: 0.76rem;
+      white-space: nowrap; background: rgba(30,25,48,0.65); border: 1px solid rgba(255,255,255,0.08);
+      color: var(--muted); border-radius: 999px; padding: 5px 11px; font-size: 0.75rem;
       font-weight: 700; cursor: pointer;
     }
-    .filter-chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .filter-chip.active { background: var(--text); color: #08070d; border-color: var(--text); }
     .vibe-row { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
     .vibe-row::-webkit-scrollbar { display: none; }
     .vibe-label { font-size: 0.7rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
     .vibe-chip {
-      white-space: nowrap; background: var(--surface-2); border: 1px solid var(--border);
-      color: var(--muted); border-radius: 999px; padding: 4px 10px; font-size: 0.74rem;
+      white-space: nowrap; background: rgba(30,25,48,0.75); border: 1px solid rgba(255,255,255,0.08);
+      color: var(--muted); border-radius: 999px; padding: 5px 10px; font-size: 0.74rem;
       font-weight: 700; cursor: pointer;
     }
-    .vibe-chip.active { background: rgba(236,72,153,0.2); border-color: var(--her); color: #fbcfe8; }
+    .vibe-chip.active { background: rgba(236,72,153,0.22); border-color: var(--her); color: #fbcfe8; }
     .fav-btn {
       background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
       border-radius: 999px; padding: 2px 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
     }
     .fav-btn.active { background: rgba(225,29,72,0.2); border-color: var(--accent); color: #fb7185; }
     .flow-bar {
-      display: none; background: var(--surface); border: 1px solid rgba(245,158,11,0.45);
-      border-radius: 14px; padding: 10px 12px; flex-direction: column; gap: 8px;
+      display: none; background: rgba(20, 17, 32, 0.8); border: 1px solid rgba(245,158,11,0.45);
+      border-radius: 16px; padding: 10px 12px; flex-direction: column; gap: 8px;
     }
     .flow-bar.active { display: flex; }
     .flow-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.78rem; font-weight: 800; color: #fcd34d; }
@@ -131,22 +133,40 @@
     .flow-step.done { background: rgba(16,185,129,0.18); border-color: var(--ok); color: #6ee7b7; }
     .flow-step.current { background: rgba(245,158,11,0.22); border-color: var(--gold); color: #fde68a; }
     .swap-btn {
-      margin-top: 5px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+      margin-top: 5px; background: rgba(30,25,48,0.8); border: 1px solid rgba(255,255,255,0.09); color: var(--muted);
       border-radius: 999px; padding: 3px 8px; font-size: 0.68rem; font-weight: 700; cursor: pointer;
     }
     .swap-btn:disabled { opacity: 0.35; cursor: not-allowed; }
     .player-name { cursor: pointer; }
-    .move-card { min-height: 210px; display: flex; flex-direction: column; justify-content: space-between; transition: opacity 0.18s; }
+    .move-card {
+      min-height: 200px; display: flex; flex-direction: column; justify-content: space-between;
+      transition: opacity 0.2s, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+      position: relative; overflow: hidden;
+    }
+    .move-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 90px; pointer-events: none;
+      background: radial-gradient(ellipse at top, rgba(225,29,72,0.14), transparent 72%);
+      transition: background 0.3s ease;
+    }
+    .move-card.tint-her::before { background: radial-gradient(ellipse at top, rgba(236,72,153,0.22), transparent 72%); }
+    .move-card.tint-her { border-color: rgba(236,72,153,0.32); }
+    .move-card.tint-him::before { background: radial-gradient(ellipse at top, rgba(56,189,248,0.2), transparent 72%); }
+    .move-card.tint-him { border-color: rgba(56,189,248,0.32); }
+    .move-card.tint-mutual::before { background: radial-gradient(ellipse at top, rgba(168,85,247,0.22), transparent 72%); }
+    .move-card.tint-mutual { border-color: rgba(168,85,247,0.32); }
+    .move-card.tint-pos::before { background: radial-gradient(ellipse at top, rgba(245,158,11,0.22), transparent 72%); }
+    .move-card.tint-pos { border-color: rgba(245,158,11,0.34); }
+    .move-card.finale::before { background: radial-gradient(ellipse at top, rgba(245,158,11,0.3), transparent 75%); }
     .move-card.animating { opacity: 0.25; }
     .badge {
-      font-size: 0.72rem; font-weight: 800; letter-spacing: 0.7px; text-transform: uppercase;
+      font-size: 0.7rem; font-weight: 800; letter-spacing: 0.7px; text-transform: uppercase;
       padding: 4px 10px; border-radius: 999px; background: rgba(236,72,153,0.16); color: var(--her);
     }
     .badge.him { background: rgba(56,189,248,0.16); color: var(--him); }
     .badge.mutual { background: rgba(168,85,247,0.16); color: #c084fc; }
     .badge.pos { background: rgba(245,158,11,0.16); color: var(--gold); }
-    .move-title { font-size: 1.45rem; font-weight: 800; margin: 12px 0 6px; }
-    .move-desc { font-size: 0.92rem; color: var(--muted); line-height: 1.45; margin: 0 0 12px; }
+    .move-title { font-size: 1.46rem; font-weight: 800; margin: 12px 0 6px; letter-spacing: -0.35px; position: relative; }
+    .move-desc { font-size: 0.91rem; color: var(--muted); line-height: 1.48; margin: 0 0 10px; position: relative; }
     .challenge-box {
       background: linear-gradient(135deg, rgba(245,158,11,0.16), rgba(225,29,72,0.14));
       border: 1px solid rgba(245,158,11,0.45); border-radius: 12px; padding: 9px 12px;
@@ -154,11 +174,46 @@
     }
     .spin-btn {
       width: 100%; background: linear-gradient(135deg, #e11d48, #be123c);
-      color: #fff; border: none; border-radius: 14px; padding: 14px;
+      color: #fff; border: none; border-radius: 16px; padding: 14px;
       font-size: 1.02rem; font-weight: 800; cursor: pointer;
+      box-shadow: 0 10px 24px rgba(225, 29, 72, 0.36);
     }
     .timer-main { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .time-readout { font-size: 2.2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .timer-ring-wrap {
+      position: relative; width: 84px; height: 84px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .timer-ring-svg { width: 84px; height: 84px; transform: rotate(-90deg); }
+    .timer-ring-bg { fill: none; stroke: rgba(255,255,255,0.08); stroke-width: 6; }
+    .timer-ring-prog {
+      fill: none; stroke: url(#timerGrad); stroke-width: 6; stroke-linecap: round;
+      stroke-dasharray: 226.2; stroke-dashoffset: 0;
+      transition: stroke-dashoffset 0.35s linear;
+    }
+    @keyframes ringPulse { 0%,100% { filter: drop-shadow(0 0 4px rgba(244,63,94,0.5)); } 50% { filter: drop-shadow(0 0 12px rgba(245,158,11,0.9)); } }
+    .timer-ring-wrap.ring-warn .timer-ring-prog { animation: ringPulse 0.9s ease-in-out infinite; }
+    .time-readout {
+      position: absolute; font-size: 1.14rem; font-weight: 800;
+      font-variant-numeric: tabular-nums; letter-spacing: 0.4px; text-align: center;
+    }
+    .ios-tabbar {
+      position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      width: calc(100% - 28px); max-width: 462px; z-index: 40;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px;
+      background: rgba(18, 15, 28, 0.84); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.11); border-radius: 22px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+    .tab-item {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      padding: 6px 4px; border-radius: 15px; border: none; background: transparent;
+      color: var(--muted); text-decoration: none; font-size: 0.68rem; font-weight: 700; cursor: pointer;
+    }
+    .tab-item .tab-ico { font-size: 1.05rem; line-height: 1.1; }
+    .tab-item.active {
+      background: linear-gradient(135deg, rgba(225,29,72,0.24), rgba(245,158,11,0.2));
+      color: #fff; box-shadow: inset 0 0 0 1px rgba(225,29,72,0.45);
+    }
     .ctrl-btn {
       background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
       border-radius: 10px; padding: 8px 11px; font-size: 0.84rem; font-weight: 700; cursor: pointer;
@@ -403,28 +458,14 @@
   <div class="app">
     <header>
       <div class="brand">
-        <h1>After Hours: Showdown</h1>
+        <h1>Showdown</h1>
       </div>
-      <div style="display:flex; gap:5px; align-items:center;">
-        <button id="achBtn" class="pill-btn">🏆</button>
-        <button id="scorePanelBtn" class="pill-btn">Score</button>
-        <button id="endSessionBtn" class="pill-btn" style="border-color:#e11d48; color:#fda4af;">End</button>
-        <button id="breakBtn" class="pill-btn" title="Water Break / Dim Screen" style="padding:6px 8px;">💧</button>
-        <button id="instantLockBtn" class="pill-btn" title="Lock App" style="padding:6px 8px;">🔒</button>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button id="endSessionBtn" class="pill-btn" style="border-color:rgba(225,29,72,0.55); color:#fda4af;">End</button>
+        <button id="breakBtn" class="pill-btn" title="Water Break / Dim Screen" style="padding:6px 9px;">💧</button>
+        <button id="instantLockBtn" class="pill-btn" title="Lock App" style="padding:6px 9px;">🔒</button>
       </div>
     </header>
-
-    <nav class="mode-switch" aria-label="Mode Switcher">
-      <a href="./index.html" class="mode-tab">Classic Spinner</a>
-      <a href="./showdown.html" class="mode-tab active">🏆 Showdown</a>
-    </nav>
-
-    <div class="night-row" id="nightRow">
-      <button class="night-chip" type="button" data-night="quickie">⚡ Quickie</button>
-      <button class="night-chip" type="button" data-night="slowburn">🕯️ Slow Burn</button>
-      <button class="night-chip" type="button" data-night="kinky">🔥 Kinky Night</button>
-      <button id="clearNightBtn" class="night-chip" type="button" style="display:none; border-color:rgba(244,63,94,0.45); color:#fda4af;">✕ Clear</button>
-    </div>
 
     <div class="scoreboard">
       <div class="player-box">
@@ -444,25 +485,40 @@
       </div>
     </div>
 
-    <div class="card">
-      <div class="loc-row">
-        <span style="font-weight:700; font-size:0.92rem;">📍 <span id="locText">Bed</span></span>
-        <button id="lockBtn" class="pill-btn">Lock Spot: Off</button>
+    <div class="card controls-drawer" id="controlsDrawer">
+      <div id="controlsHeader" class="controls-head">
+        <div id="controlsSummary" class="controls-summary">📍 Bed • Auto • All Moves</div>
+        <button id="controlsExpandBtn" class="pill-btn" type="button" style="padding:4px 10px; font-size:0.72rem;">Tune ▾</button>
       </div>
-      <div id="locPills" class="loc-pills" style="display:none;"></div>
-    </div>
+      <div id="controlsBody" class="controls-body">
+        <div class="night-row" id="nightRow">
+          <button class="night-chip" type="button" data-night="quickie">⚡ Quickie</button>
+          <button class="night-chip" type="button" data-night="slowburn">🕯️ Slow Burn</button>
+          <button class="night-chip" type="button" data-night="kinky">🔥 Kinky Night</button>
+          <button id="clearNightBtn" class="night-chip" type="button" style="display:none; border-color:rgba(244,63,94,0.45); color:#fda4af;">✕ Clear</button>
+        </div>
 
-    <div class="filters" id="categoryFilters"></div>
+        <div class="loc-inner">
+          <div class="loc-row">
+            <span style="font-weight:700; font-size:0.88rem;">📍 <span id="locText">Bed</span></span>
+            <button id="lockBtn" class="pill-btn" style="padding:4px 10px; font-size:0.72rem;">Lock Spot: Off</button>
+          </div>
+          <div id="locPills" class="loc-pills" style="display:none;"></div>
+        </div>
 
-    <div class="vibe-row" id="vibeRow">
-      <span class="vibe-label">Vibe:</span>
-      <button class="vibe-chip active" type="button" data-vibe="auto">Auto</button>
-      <button class="vibe-chip" type="button" data-vibe="warmup">Warm-Up</button>
-      <button class="vibe-chip" type="button" data-vibe="spicy">Spicy</button>
-      <button class="vibe-chip" type="button" data-vibe="wild">Wild</button>
-      <button class="vibe-chip" type="button" data-vibe="all">Any</button>
-      <button id="manageTwistsBtn" class="vibe-chip" type="button">🎲 Twists</button>
-      <button id="planFlowBtn" class="vibe-chip" type="button" style="border-color:rgba(245,158,11,0.5); color:#fcd34d;">✨ Plan Tonight</button>
+        <div class="filters" id="categoryFilters"></div>
+
+        <div class="vibe-row" id="vibeRow">
+          <span class="vibe-label">Vibe:</span>
+          <button class="vibe-chip active" type="button" data-vibe="auto">Auto</button>
+          <button class="vibe-chip" type="button" data-vibe="warmup">Warm-Up</button>
+          <button class="vibe-chip" type="button" data-vibe="spicy">Spicy</button>
+          <button class="vibe-chip" type="button" data-vibe="wild">Wild</button>
+          <button class="vibe-chip" type="button" data-vibe="all">Any</button>
+          <button id="manageTwistsBtn" class="vibe-chip" type="button">🎲 Twists</button>
+          <button id="planFlowBtn" class="vibe-chip" type="button" style="border-color:rgba(245,158,11,0.5); color:#fcd34d;">✨ Plan Tonight</button>
+        </div>
+      </div>
     </div>
 
     <div id="flowBar" class="flow-bar">
@@ -473,9 +529,9 @@
       <div id="flowSteps" class="flow-steps"></div>
     </div>
 
-    <div id="moveCard" class="card move-card">
+    <div id="moveCard" class="card move-card tint-her">
       <div>
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; position:relative;">
           <span id="moveBadge" class="badge">READY</span>
           <div style="display:flex; align-items:center; gap:6px;">
             <span id="roundPtsBadge" style="font-size:0.78rem; font-weight:800; color:var(--gold);">Base: 100 pts</span>
@@ -521,21 +577,33 @@
 
     <div class="card">
       <div class="timer-main">
-        <div id="timeDisplay" class="time-readout">03:00</div>
+        <div id="timerRingWrap" class="timer-ring-wrap">
+          <svg class="timer-ring-svg" viewBox="0 0 84 84">
+            <defs>
+              <linearGradient id="timerGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f43f5e"/>
+                <stop offset="100%" stop-color="#f59e0b"/>
+              </linearGradient>
+            </defs>
+            <circle class="timer-ring-bg" cx="42" cy="42" r="36"/>
+            <circle id="timerRingProg" class="timer-ring-prog" cx="42" cy="42" r="36"/>
+          </svg>
+          <div id="timeDisplay" class="time-readout">03:00</div>
+        </div>
         <div style="display:flex; gap:6px;">
           <button id="minus30Btn" class="ctrl-btn">-30s</button>
           <button id="plus30Btn" class="ctrl-btn">+30s</button>
           <button id="startPauseBtn" class="ctrl-btn primary">Start</button>
         </div>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.08);">
         <div id="soundPills" style="display:flex; gap:5px; flex-wrap:wrap;">
           <button class="pill-btn active" data-sound="chime">Chime</button>
           <button class="pill-btn" data-sound="bell">Bell</button>
           <button class="pill-btn" data-sound="voice">Voice</button>
           <button class="pill-btn" data-sound="mute">Mute</button>
         </div>
-        <button id="testSoundBtn" class="pill-btn">Test Sound</button>
+        <button id="testSoundBtn" class="pill-btn">Test</button>
       </div>
     </div>
 
@@ -580,6 +648,13 @@
       </div>
     </div>
   </div>
+
+  <nav class="ios-tabbar" aria-label="App Navigation">
+    <a href="./index.html" class="tab-item mode-tab"><span class="tab-ico">✨</span><span>Classic</span></a>
+    <a href="./showdown.html" class="tab-item mode-tab active"><span class="tab-ico">🏆</span><span>Showdown</span></a>
+    <button id="achBtn" class="tab-item" type="button"><span class="tab-ico">🎖️</span><span>Awards</span></button>
+    <button id="scorePanelBtn" class="tab-item" type="button"><span class="tab-ico">🎯</span><span>Score</span></button>
+  </nav>
 
   <!-- Award Points Modal -->
   <div id="awardModal" class="modal-backdrop">
@@ -1029,12 +1104,20 @@
 
     function updateTimerUI() {
       const disp = document.getElementById('timeDisplay');
+      const ring = document.getElementById('timerRingProg');
+      const wrap = document.getElementById('timerRingWrap');
+      const CIRC = 226.2;
       if (state.isFinale && !state.timerRunning) {
         disp.textContent = 'No Limit';
-        disp.style.fontSize = '1.55rem';
+        disp.style.fontSize = '0.84rem';
+        if (ring) ring.style.strokeDashoffset = '0';
+        if (wrap) wrap.classList.remove('ring-warn');
       } else {
         disp.textContent = formatTime(state.remainingSec);
         disp.style.fontSize = '';
+        const pct = state.durationSec > 0 ? Math.max(0, Math.min(1, state.remainingSec / state.durationSec)) : 0;
+        if (ring) ring.style.strokeDashoffset = String((CIRC * (1 - pct)).toFixed(2));
+        if (wrap) wrap.classList.toggle('ring-warn', state.timerRunning && state.remainingSec <= 10 && state.remainingSec > 0);
       }
       const btn = document.getElementById('startPauseBtn');
       btn.textContent = state.timerRunning ? 'Pause' : 'Start';
@@ -1312,7 +1395,9 @@
       state.diagramOpen = false;
       state.warned30 = false;
       state.warned10 = false;
-      document.getElementById('moveCard').classList.remove('finale');
+      const mc = document.getElementById('moveCard');
+      mc.classList.remove('finale', 'tint-her', 'tint-him', 'tint-mutual', 'tint-pos');
+      mc.classList.add(move.cat === 'FOR HER' ? 'tint-her' : move.cat === 'FOR HIM' ? 'tint-him' : move.cat === 'MUTUAL' ? 'tint-mutual' : 'tint-pos');
 
       const twistPick = pickRandomTwist();
       state.hasTwist = Boolean(twistPick) && Math.random() < 0.45;
@@ -1912,6 +1997,26 @@
       document.getElementById('summaryModal').classList.remove('open');
     };
 
+    function updateControlsSummary() {
+      const el = document.getElementById('controlsSummary');
+      if (!el) return;
+      const vibeMap = { auto: 'Auto', warmup: 'Warm-Up', spicy: 'Spicy', wild: 'Wild', all: 'Any' };
+      const presetTag = state.activeNightPreset === 'quickie' ? '⚡ Quickie • '
+        : state.activeNightPreset === 'slowburn' ? '🕯️ Slow Burn • '
+        : state.activeNightPreset === 'kinky' ? '🔥 Kinky • ' : '';
+      el.textContent = `${presetTag}📍 ${state.currentLocation} • ${vibeMap[state.vibe] || 'Auto'} • ${catLabel(state.activeCat)}`;
+    }
+    document.getElementById('controlsHeader').onclick = () => {
+      const open = document.getElementById('controlsBody').classList.toggle('open');
+      document.getElementById('controlsExpandBtn').textContent = open ? 'Done ▴' : 'Tune ▾';
+    };
+    document.getElementById('controlsDrawer').addEventListener('click', () => {
+      setTimeout(updateControlsSummary, 0);
+    });
+    document.getElementById('spinBtn').addEventListener('click', () => {
+      setTimeout(updateControlsSummary, 60);
+    });
+
     applyNames();
     renderSwaps();
     renderLocations();
@@ -1919,6 +2024,7 @@
     renderRecap();
     updateTimerUI();
     updateScoreUI();
+    updateControlsSummary();
 
     (function initPinGate() {
       const TARGET_HASH = 2952472316;
